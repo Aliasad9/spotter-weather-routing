@@ -79,6 +79,32 @@ export function formatArrival(iso: string, timeZone: string): string {
   });
 }
 
+export function formatArrivalParts(
+  iso: string,
+  timeZone: string,
+): { date: string; time: string } {
+  return {
+    date: formatZoned(iso, timeZone, { month: "short", day: "numeric" }),
+    time: formatZoned(iso, timeZone, {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }),
+  };
+}
+
+export function formatLoadInput(value: string): string {
+  const normalized = value.replaceAll(",", "").trim();
+  if (normalized === "") {
+    return "";
+  }
+  const numeric = Number(normalized);
+  if (!Number.isFinite(numeric)) {
+    return value;
+  }
+  return numeric.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
 export function formatHeatmapTimestamp(iso: string, timeZone: string): string {
   return formatZoned(iso, timeZone, {
     weekday: "short",

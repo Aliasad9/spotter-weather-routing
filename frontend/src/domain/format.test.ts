@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   formatArrival,
+  formatArrivalParts,
   formatDeparture,
   formatDuration,
   formatHeatmapTimestamp,
+  formatLoadInput,
   formatLoadPounds,
   formatMiles,
   formatPlaceSubtitle,
@@ -25,6 +27,9 @@ describe("format helpers", () => {
     expect(formatMiles(1200)).toBe("1,200 mi");
     expect(formatLoadPounds(42_000)).toBe("42,000 lb");
     expect(formatLoadPounds(42_000.5)).toBe("42,000.5 lb");
+    expect(formatLoadInput("42000")).toBe("42,000");
+    expect(formatLoadInput("42000.5")).toBe("42,000.5");
+    expect(formatLoadInput("")).toBe("");
     expect(formatWeatherValue(0.1, 2)).toBe("0.10");
   });
 
@@ -37,6 +42,12 @@ describe("format helpers", () => {
     expect(
       normalize(formatArrival("2026-12-30T03:00:00Z", "America/Denver")),
     ).toBe("Dec 29, 8:00 PM MST");
+    expect(
+      formatArrivalParts("2026-12-30T03:00:00Z", "America/Denver"),
+    ).toEqual({
+      date: "Dec 29",
+      time: normalize("8:00 PM MST"),
+    });
     expect(
       normalize(
         formatHeatmapTimestamp("2026-12-29T17:00:00Z", "America/Denver"),

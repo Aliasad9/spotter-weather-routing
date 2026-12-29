@@ -8,6 +8,7 @@ import {
   hasDraftContent,
   isDraftStale,
   validateDraft,
+  validateLoadLb,
 } from "./trip-form-validation";
 
 const NOW = new Date("2026-12-29T16:00:00Z");
@@ -44,6 +45,9 @@ describe("validateDraft", () => {
     expect(
       validateDraft(draft({ loadLb: "90000" }), OPTIONS).errors.loadLb,
     ).toMatch(/80,000/);
+    expect(validateLoadLb("42,000")).toBeUndefined();
+    expect(validateLoadLb("42,000.5")).toBeUndefined();
+    expect(validateLoadLb("80001")).toMatch(/80,000 lb or less/);
   });
 
   it("builds a payload without timezone fields and keeps departure local", () => {

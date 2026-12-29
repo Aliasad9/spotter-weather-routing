@@ -15,10 +15,13 @@ describe("RouteComparison", () => {
 
     const table = screen.getByRole("table");
     expect(within(table).getByText("Recommended")).toBeTruthy();
-    expect(within(table).getByText("Avg risk / 4")).toBeTruthy();
+    expect(within(table).getByText("Avg risk")).toBeTruthy();
     expect(within(table).getAllByText("0.75")).toHaveLength(1);
     expect(within(table).getAllByText("1.25")).toHaveLength(1);
     expect(within(table).getByText("Arrives")).toBeTruthy();
+    expect(within(table).getByText("On map")).toBeTruthy();
+    expect(within(table).getAllByText("View map")).toHaveLength(1);
+    expect(within(table).getAllByText("Dec 29")).toHaveLength(2);
   });
 
   it("selects a route through its compact header button", () => {

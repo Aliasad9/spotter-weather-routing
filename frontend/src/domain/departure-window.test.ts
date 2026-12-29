@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { departureWindow, validateDepartureLocal } from "./departure-window";
+import {
+  combineDepartureLocal,
+  departureWindow,
+  splitDepartureLocal,
+  validateDepartureLocal,
+} from "./departure-window";
 
 const NOW = new Date("2026-12-29T16:00:00Z");
 
@@ -32,5 +37,31 @@ describe("departure window", () => {
     expect(
       validateDepartureLocal("2026-02-30T10:00", "America/Denver", NOW),
     ).toMatch(/valid departure/i);
+  });
+
+  it("splits and combines date and time parts", () => {
+    expect(splitDepartureLocal("2026-12-30T10:45")).toEqual({
+      date: "2026-12-30",
+      time: "10:45",
+    });
+    expect(splitDepartureLocal("2026-12-30T")).toEqual({
+      date: "2026-12-30",
+      time: "",
+    });
+    expect(splitDepartureLocal("")).toEqual({ date: "", time: "" });
+    expect(combineDepartureLocal("2026-12-30", "10:45")).toBe(
+      "2026-12-30T10:45",
+    );
+    expect(combineDepartureLocal("2026-12-30", "")).toBe("2026-12-30T");
+    expect(combineDepartureLocal("", "")).toBe("");
+  });
+
+  it("asks for both parts when only date or time is set", () => {
+    expect(
+      validateDepartureLocal("2026-12-30T", "America/Denver", NOW),
+    ).toMatch(/both a date and a time/i);
+    expect(
+      validateDepartureLocal("T10:00", "America/Denver", NOW),
+    ).toMatch(/both a date and a time/i);
   });
 });

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Disclosure } from "../../components/disclosure";
 import { RiskLegend } from "../../components/risk-legend";
 import {
   formatDeparture,
@@ -177,12 +178,9 @@ export function RouteResults({
 
       <CheckpointEvidence route={selected} timeZone={plan.departure.timezone} />
 
-      <details className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
-        <summary className="flex min-h-9 cursor-pointer items-center text-xs font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
-          How routes are ranked
-        </summary>
-        <RankingExplainer className="mt-2" />
-      </details>
+      <Disclosure title="How routes are ranked" meta="5 ranking rules">
+        <RankingExplainer className="px-4 py-3" />
+      </Disclosure>
 
       <p className="px-1 text-xs leading-5 text-slate-600">
         Choose an option column to highlight its route on the map. Checkpoint

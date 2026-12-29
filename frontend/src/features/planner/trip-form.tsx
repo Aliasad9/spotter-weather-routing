@@ -1,25 +1,13 @@
-import { useEffect, useState, type FormEvent } from "react";
 import { ExampleConfirmation } from "./example-confirmation";
 import { FormErrorBanner } from "./form-error-banner";
 import { PlaceField } from "./place-field";
-import { loadFormDraft, saveFormDraft, type FormDraft } from "./planner-form-storage";
+import type { FormDraft } from "./planner-form-storage";
 import type { PlanRequestPayload } from "./planner-types";
-import { EXAMPLE_DESTINATION, EXAMPLE_ORIGIN, EXAMPLE_PAYLOAD } from "./sample-trip";
 import { TripDetailsFields } from "./trip-details-fields";
 import { TripFormActions } from "./trip-form-actions";
-import {
-  firstErrorKey,
-  focusField,
-  serverErrorsFrom,
-  withoutKey,
-} from "./trip-form-errors";
 import { TripSummaryCard } from "./trip-summary-card";
-import {
-  hasDraftContent,
-  validateDraft,
-  type FormFieldErrors,
-} from "./trip-form-validation";
 import type { PlanErrorInfo, PlanStatus } from "./use-planner";
+import { useTripForm } from "./use-trip-form";
 
 interface TripFormProps {
   planStatus: PlanStatus;
@@ -36,98 +24,12 @@ export function TripForm({
   onCancel,
   onDraftChange,
 }: TripFormProps) {
-  const [draft, setDraft] = useState<FormDraft>(() => loadFormDraft());
-  const [localErrors, setLocalErrors] = useState<FormFieldErrors>({});
-  const [serverErrors, setServerErrors] = useState<FormFieldErrors>({});
-  const [pendingExample, setPendingExample] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const isLoading = planStatus === "loading";
+  const form = useTripForm({ planStatus, planError, onPlan, onDraftChange });
 
-  useEffect(() => {
-    saveFormDraft(draft);
-    onDraftChange?.(draft);
-  }, [draft, onDraftChange]);
-
-  useEffect(() => {
-    setCollapsed(planStatus === "ready");
-  }, [planStatus]);
-
-  useEffect(() => {
-    const mapped = serverErrorsFrom(planError);
-    setServerErrors(mapped);
-    if (!planError) {
-      return;
-    }
-    const first = firstErrorKey(mapped);
-    requestAnimationFrame(() => {
-      if (first) {
-        focusField(first);
-      } else {
-        document.getElementById("form-error-banner")?.focus();
-      }
-    });
-  }, [planError]);
-  const errors: FormFieldErrors = { ...localErrors, ...serverErrors };
-  const hasMappedServerError = Object.values(serverErrors).some(Boolean);
-  const generalError =
-    planStatus === "error" && planError && !hasMappedServerError
-      ? planError.message
-      : null;
-
-  function update<K extends keyof FormDraft>(key: K, value: FormDraft[K]) {
-    setDraft((previous) => ({ ...previous, [key]: value }));
-    setLocalErrors((previous) => withoutKey(previous, key));
-    setServerErrors((previous) => withoutKey(previous, key));
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (isLoading) {
-      return;
-    }
-    const result = validateDraft(draft, {
-      originTimezone: draft.origin?.timezone,
-    });
-    setLocalErrors(result.errors);
-    if (!result.payload) {
-      const first = firstErrorKey(result.errors);
-      if (first) {
-        requestAnimationFrame(() => focusField(first));
-      }
-      return;
-    }
-    setServerErrors({});
-    setPendingExample(false);
-    onPlan(result.payload);
-  }
-
-  function applyExample() {
-    setDraft({
-      origin: { ...EXAMPLE_ORIGIN, timezone: null },
-      destination: { ...EXAMPLE_DESTINATION, timezone: null },
-      departureLocal: "",
-      loadLb: "42000",
-      intervalMiles: 25,
-    });
-    setLocalErrors({});
-    setServerErrors({});
-    setPendingExample(false);
-    onPlan(EXAMPLE_PAYLOAD);
-  }
-
-  function requestExample() {
-    if (isLoading) {
-      return;
-    }
-    if (hasDraftContent(draft)) {
-      setPendingExample(true);
-      return;
-    }
-    applyExample();
-  }
-
-  if (collapsed && planStatus === "ready") {
-    return <TripSummaryCard draft={draft} onEdit={() => setCollapsed(false)} />;
+  if (form.collapsed && planStatus === "ready") {
+    return (
+      <TripSummaryCard draft={form.draft} onEdit={form.startEditing} />
+    );
   }
 
   return (
@@ -141,59 +43,64 @@ export function TripForm({
         </div>
         <button
           type="button"
-          onClick={requestExample}
-          aria-disabled={isLoading || pendingExample}
+          onClick={form.requestExample}
+          aria-disabled={form.isLoading || form.pendingExample}
           className="min-h-11 shrink-0 rounded-full border border-teal-300 bg-teal-50 px-4 text-xs font-semibold text-teal-900 transition hover:border-teal-400 hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
         >
           Try example
         </button>
       </div>
 
-      {pendingExample ? (
+      {form.pendingExample ? (
         <ExampleConfirmation
-          onReplace={applyExample}
-          onKeep={() => setPendingExample(false)}
+          onReplace={form.applyExample}
+          onKeep={form.dismissExample}
         />
       ) : null}
 
-      <form onSubmit={submit} noValidate className="space-y-3.5">
+      <form onSubmit={form.submit} noValidate className="space-y-3.5">
         <div className="space-y-3">
           <PlaceField
             id="origin"
             label="Origin"
             placeholder="City, state or address"
             accent="origin"
-            value={draft.origin}
-            error={errors.origin}
-            onChange={(place) => update("origin", place)}
+            value={form.draft.origin}
+            error={form.errors.origin}
+            onChange={(place) => form.update("origin", place)}
           />
           <PlaceField
             id="destination"
             label="Destination"
             placeholder="City, state or address"
             accent="destination"
-            value={draft.destination}
-            error={errors.destination}
-            onChange={(place) => update("destination", place)}
+            value={form.draft.destination}
+            error={form.errors.destination}
+            onChange={(place) => form.update("destination", place)}
           />
         </div>
 
         <TripDetailsFields
-          departureLocal={draft.departureLocal}
-          loadLb={draft.loadLb}
-          intervalMiles={draft.intervalMiles}
-          originTimezone={draft.origin?.timezone}
-          errors={errors}
-          onDepartureChange={(value) => update("departureLocal", value)}
-          onLoadChange={(value) => update("loadLb", value)}
-          onIntervalChange={(value) => update("intervalMiles", value)}
+          departureLocal={form.draft.departureLocal}
+          loadLb={form.draft.loadLb}
+          intervalMiles={form.draft.intervalMiles}
+          originTimezone={form.draft.origin?.timezone}
+          errors={form.errors}
+          onDepartureChange={(value) => form.update("departureLocal", value)}
+          onLoadChange={(value) => form.update("loadLb", value)}
+          onIntervalChange={(value) => form.update("intervalMiles", value)}
+          onFieldBlur={form.blurField}
         />
 
-        {generalError ? (
-          <FormErrorBanner id="form-error-banner" message={generalError} />
+        {form.generalError ? (
+          <FormErrorBanner id="form-error-banner" message={form.generalError} />
         ) : null}
 
-        <TripFormActions isLoading={isLoading} onCancel={onCancel} />
+        <TripFormActions
+          isLoading={form.isLoading}
+          onCancel={onCancel}
+          onCancelEdit={form.canCancelEdit ? form.cancelEditing : undefined}
+        />
       </form>
     </section>
   );

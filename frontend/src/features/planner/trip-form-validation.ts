@@ -35,6 +35,34 @@ function apiPlace(place: Place): Place {
   return { label: place.label, lat: place.lat, lon: place.lon };
 }
 
+function normalizedLoad(raw: string): string {
+  return raw.replaceAll(",", "").trim();
+}
+
+export function sanitizeLoadInput(value: string): string {
+  const cleaned = value.replaceAll(",", "").replace(/[^\d.]/g, "");
+  const dot = cleaned.indexOf(".");
+  if (dot === -1) {
+    return cleaned;
+  }
+  return cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replaceAll(".", "");
+}
+
+export function validateLoadLb(raw: string): string | undefined {
+  const value = normalizedLoad(raw);
+  if (value === "") {
+    return "Enter a load weight.";
+  }
+  const loadLb = Number(value);
+  if (!Number.isFinite(loadLb) || loadLb < 0) {
+    return "Enter a load weight of 0 lb or more.";
+  }
+  if (loadLb > MAX_LOAD_LB) {
+    return "Enter a load weight of 80,000 lb or less.";
+  }
+  return undefined;
+}
+
 function fallbackTimeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -55,12 +83,10 @@ export function validateDraft(
     errors.destination = "Choose a destination from the suggestions.";
   }
 
-  const loadLb = Number(draft.loadLb);
-  if (draft.loadLb.trim() === "" || !Number.isFinite(loadLb) || loadLb < 0) {
-    errors.loadLb = "Enter a load weight of 0 lb or more.";
-  } else if (loadLb > MAX_LOAD_LB) {
-    errors.loadLb =
-      "Load weight over 80,000 lb is above a standard US truck load. Check the value.";
+  const loadLb = Number(normalizedLoad(draft.loadLb));
+  const loadError = validateLoadLb(draft.loadLb);
+  if (loadError) {
+    errors.loadLb = loadError;
   }
 
   if (draft.departureLocal.trim()) {
@@ -111,7 +137,7 @@ export function isDraftStale(
   if (!draft.origin || !draft.destination) {
     return true;
   }
-  const loadLb = Number(draft.loadLb);
+  const loadLb = Number(normalizedLoad(draft.loadLb));
   if (
     draft.origin.lat !== submitted.origin.lat ||
     draft.origin.lon !== submitted.origin.lon ||

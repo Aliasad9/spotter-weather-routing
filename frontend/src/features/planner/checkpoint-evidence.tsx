@@ -1,3 +1,4 @@
+import { Disclosure } from "../../components/disclosure";
 import { RiskBadge } from "../../components/risk-badge";
 import { formatArrival, formatMiles, formatWeatherValue } from "../../domain/format";
 import { RISK_META } from "../../domain/risk";
@@ -10,14 +11,11 @@ interface CheckpointEvidenceProps {
 
 export function CheckpointEvidence({ route, timeZone }: CheckpointEvidenceProps) {
   return (
-    <details className="rounded-2xl border border-slate-200 bg-white shadow-xs">
-      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600">
-        <span>Checkpoint evidence for Option {route.rank}</span>
-        <span className="text-xs font-medium text-slate-600">
-          {route.checkpoints.length} checkpoints
-        </span>
-      </summary>
-      <ol className="max-h-72 space-y-2 overflow-y-auto border-t border-slate-100 p-3">
+    <Disclosure
+      title={`Checkpoint evidence for Option ${route.rank}`}
+      meta={`${route.checkpoints.length} checkpoints`}
+    >
+      <ol className="max-h-72 space-y-2 overflow-y-auto p-3">
         {route.checkpoints.map((checkpoint) => {
           const risk = checkpoint.risk;
           const windLabel = RISK_META[risk.wind_adjusted].label;
@@ -61,6 +59,6 @@ export function CheckpointEvidence({ route, timeZone }: CheckpointEvidenceProps)
           );
         })}
       </ol>
-    </details>
+    </Disclosure>
   );
 }

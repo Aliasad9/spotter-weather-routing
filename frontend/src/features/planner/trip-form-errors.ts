@@ -4,7 +4,7 @@ import type { PlanErrorInfo } from "./use-planner";
 const FIELD_IDS: Record<FormFieldKey, string> = {
   origin: "origin",
   destination: "destination",
-  departureLocal: "departure",
+  departureLocal: "departure-date",
   loadLb: "load",
   intervalMiles: "__interval__",
 };
@@ -61,5 +61,17 @@ export function withoutKey(
   }
   const next = { ...errors };
   delete next[key as keyof FormFieldErrors];
+  return next;
+}
+
+export function withKeyError(
+  errors: FormFieldErrors,
+  key: FormFieldKey,
+  message: string | undefined,
+): FormFieldErrors {
+  const next = withoutKey(errors, key);
+  if (message) {
+    next[key] = message;
+  }
   return next;
 }

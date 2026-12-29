@@ -18,6 +18,23 @@ export function departureWindow(now: Date, timeZone: string): DepartureWindow {
   };
 }
 
+export function splitDepartureLocal(value: string): {
+  date: string;
+  time: string;
+} {
+  const [datePart = "", timePart = ""] = value.split("T");
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(datePart) ? datePart : "";
+  const time = /^\d{2}:\d{2}$/.test(timePart) ? timePart : "";
+  return { date, time };
+}
+
+export function combineDepartureLocal(date: string, time: string): string {
+  if (!date && !time) {
+    return "";
+  }
+  return `${date}T${time}`;
+}
+
 export function validateDepartureLocal(
   departureLocal: string,
   timeZone: string,
@@ -26,6 +43,11 @@ export function validateDepartureLocal(
   const trimmed = departureLocal.trim();
   if (!trimmed) {
     return null;
+  }
+  const hasDate = /^\d{4}-\d{2}-\d{2}/.test(trimmed);
+  const hasTime = /T\d{2}:\d{2}/.test(trimmed);
+  if (hasDate !== hasTime) {
+    return "Choose both a date and a time, or leave both blank.";
   }
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(trimmed);
   if (!match) {
