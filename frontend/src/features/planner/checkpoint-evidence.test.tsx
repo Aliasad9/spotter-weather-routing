@@ -14,8 +14,15 @@ describe("CheckpointEvidence", () => {
 
     expect(screen.getByText(/2 checkpoints/)).toBeTruthy();
     expect(screen.getByText("Origin departure")).toBeTruthy();
-    expect(screen.getByText(/Checkpoint 1 · Mile 25/)).toBeTruthy();
+    expect(screen.getByText(/Checkpoint 1 · 25 mi from origin/)).toBeTruthy();
     expect(screen.getByText(/Load rule applied:/)).toBeTruthy();
     expect(screen.getByText(/ETA Dec 29, 10:30 AM MST/)).toBeTruthy();
+    expect(screen.getByText(/Covers previous 25 mi/)).toBeTruthy();
+    expect(screen.getAllByText("Wind")).toHaveLength(2);
+    expect(screen.getAllByText("Rain")).toHaveLength(2);
+    expect(screen.getAllByText("Snowfall")).toHaveLength(2);
+    expect(screen.getByText("36.0 mph")).toBeTruthy();
+    expect(screen.getByText("Base: High")).toBeTruthy();
+    expect(screen.getAllByText("Severe").length).toBeGreaterThan(0);
   });
 });
