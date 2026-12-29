@@ -138,9 +138,7 @@ export function HeatmapControls({
 
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-slate-100 pt-2.5">
         <RiskLegend />
-        <p className="text-[10px] text-slate-400">
-          Forecast hour from departure · current load
-        </p>
+        <p className="text-[10px] text-slate-400">Hours after departure · current load</p>
       </div>
     </div>
   );

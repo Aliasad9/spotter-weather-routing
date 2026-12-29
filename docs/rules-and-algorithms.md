@@ -1,0 +1,115 @@
+# Risk Rules, Sampling, Ranking, and Heatmap
+
+This document records the exact interpretations used for ambiguous parts of
+the assessment brief.
+
+## Risk thresholds
+
+The brief's rain/snow bands overlap at endpoints (for example `0.10–0.25` and
+`0.25–0.50`). We resolve them to continuous lower-inclusive bands, with the top
+severe bands inclusive of their upper endpoint as written:
+
+| Risk | Wind (mph) | Rain (in/hr) | Snow (in/hr) |
+|---|---|---|---|
+| Low | `< 25` | `< 0.10` | `< 0.5` |
+| Moderate | `25 <= x < 35` | `0.10 <= x < 0.25` | `0.5 <= x < 1.0` |
+| High | `35 <= x < 45` | `0.25 <= x < 0.50` | `1.0 <= x < 2.0` |
+| Severe | `45 <= x < 55` | `0.50 <= x <= 1.00` | `2.0 <= x <= 3.0` |
+| No Travel | `>= 55` | `> 1.00` | `> 3.0` |
+
+- Classification uses raw unrounded values; API/UI rounding is presentation
+  only.
+- Negative, NaN, or non-finite weather/load inputs are rejected.
+- **Wind** is sustained 10 m wind (`wind_speed_10m`), not gusts.
+- **Rain** is liquid rain (`rain`); **snow** is `snowfall`. Open-Meteo is
+  requested in mph and inches; the provider validates returned units.
+
+Load rules apply only to wind and are strict (`>`):
+
+- `wind >= 55 mph` → No Travel for any load (base wind rule).
+- `45 <= wind < 55` and `load_lb > 30,000` → No Travel.
+- `35 <= wind < 45` and `load_lb > 40,000` → Severe.
+- Otherwise wind keeps its base classification.
+
+Overall checkpoint risk is the maximum of load-adjusted wind risk, rain risk,
+and snow risk. `wind_adjusted` and the applied `load_rule` text are returned
+alongside base `wind` risk so the UI can explain overrides.
+
+## Checkpoint sampling and ETAs
+
+- Each ORS HGV route geometry is converted to cumulative haversine distance
+  and scaled so the final cumulative distance equals the ORS summary distance.
+- Checkpoints are placed at `0, s, 2s, ...` miles, where `s` is the selected
+  10, 25, or 50 miles, plus the destination if it is not already on an interval.
+- ETA at distance `d` is `departure_utc + duration_min * (d / distance_mi)`
+  using the ORS truck duration. No live traffic is modeled.
+- Each checkpoint's risk covers the segment **ending** at that checkpoint:
+  `segment_miles = d_i - d_(i-1)`; origin has 0 covered miles; the destination
+  covers the final partial segment. Summing segment miles equals route length.
+- Hourly forecast values are linearly interpolated between bracketing hours
+  for each checkpoint ETA (all variables independently). A forecast that does
+  not cover the ETA raises an explicit weather error.
+
+## Recommendation ranking
+
+Routes are ranked lexicographically by:
+
+1. `no_travel_miles` ascending
+2. `severe_miles` ascending
+3. `high_miles` ascending
+4. distance-weighted average risk score ascending, with
+   Low = 0, Moderate = 1, High = 2, Severe = 3, No Travel = 4
+5. route duration ascending
+6. route id ascending (deterministic final tiebreak)
+
+`severe_miles` excludes No-Travel miles (those are counted separately).
+Any route with No-Travel miles ranks below every route without them. If all
+routes contain No-Travel miles, the least-risky route is still recommended
+with a warning: "No route avoids No Travel conditions. Showing the least risky
+option."
+
+Recommendation reasons are generated from the winning route's summary:
+zero/fewest No-Travel, Severe, and High-risk miles, lowest average risk, and
+shortest travel time when it is the fastest (within floating tolerance).
+Ranking comparisons round miles to 6 decimals and average risk to 9 decimals
+to avoid floating-point noise breaking ties.
+
+## Heatmap
+
+- Corridor scope: all returned routes (union), sampled along each route every
+  25 miles at perpendicular offsets of 0, ±12.5, and ±25 miles.
+- Points within 8 miles of an existing corridor point are deduplicated. If the
+  total exceeds 250 points, along-route spacing increases by 1.35x and is
+  resampled until at or under the cap. This bounds upstream batch size and
+  response size.
+- The heatmap shows the same load-adjusted overall risk level as checkpoints,
+  using the same discrete colors. It is intentionally not a raw wind/rain/snow
+  layer.
+- 49 hours are computed: `departure_utc + 0..48h`. Hour 0 is the resolved
+  departure time, not "now". Each hour interpolates the hourly forecast at
+  that instant, so whole-hour departures use exact forecast hours while
+  minute-level departures remain consistent with checkpoint interpolation.
+- The frontend renders points as blurred circles colored by discrete risk
+  score; color is tied to the point's value, not to overlap density. Switching
+  hours replaces feature properties client-side with no network calls.
+
+## Time and forecast window
+
+- Departure input is naive origin-local wall time. The origin's timezone is
+  resolved with `timezonefinder`; nonexistent daylight-saving times are
+  rejected. Ambiguous fall-back times use Python's default first occurrence.
+- Blank departure resolves to the next whole hour in the origin timezone.
+- Departures must be in the future and at most 11 days ahead; the combined
+  trip duration and 48-hour heatmap window must end within Open-Meteo's
+  16-day forecast range (today + 15 days inclusive, plus one hour of bracket
+  margin). Violations return a clear 400 error.
+- All server math uses timezone-aware UTC timestamps; the UI formats ETAs,
+  departures, and heatmap timestamps in the origin timezone.
+
+## Planned heuristic limits
+
+- ORS alternatives are requested with `target_count: 3`, `share_factor: 0.6`,
+  `weight_factor: 1.4`. ORS may return 1–2 alternatives for some OD pairs; the
+  response includes only what was returned and the UI shows the actual count.
+- "Shortest travel time" means ORS truck-profile duration; traffic-aware
+  routing and per-edge speed profiles are future work.

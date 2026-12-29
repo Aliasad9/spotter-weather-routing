@@ -1,0 +1,128 @@
+# Spotter Route — Weather-Aware Truck Routing
+
+A React + Django application that compares three truck route alternatives by
+weather risk, load weight, and travel time, then recommends the safest option.
+
+[![Screenshot of Spotter Route](docs/screenshot.png)](docs/screenshot.png)
+
+- **Live app:** _added after deployment_
+- **Loom walkthrough:** _added after recording_
+- **Built with:** React 19, TypeScript, Vite, MapLibre GL JS, Django 5, DRF,
+  OpenRouteService (`driving-hgv`), Open-Meteo, pnpm monorepo, Vercel Services.
+
+## What it does
+
+- Enter origin, destination, optional origin-local departure time, load weight
+  (lb), and checkpoint spacing (10 / 25 / 50 mi; default 25).
+- Generates up to three HGV route alternatives through OpenRouteService.
+- Samples weather at each checkpoint using the truck's estimated arrival time,
+  linearly interpolating hourly forecasts for fractional ETAs.
+- Classifies wind, rain, and snowfall risk with the assessment thresholds and
+  load-dependent wind overrides.
+- Ranks routes lexicographically: No-Travel miles, Severe miles, High-risk
+  miles, distance-weighted average risk, then travel time.
+- Shows all routes, risk-colored checkpoints, ETAs, summaries, and a
+  checkpoint popover with the exact weather values and rules applied.
+- Renders a risk heatmap along all route corridors with a 0–48 hour forecast
+  slider (departure-relative) and play/pause animation. All 49 hourly layers
+  are precomputed server-side; scrubbing makes zero network requests.
+
+## Quick start
+
+Prerequisites: Node 24+, pnpm 11+, Python 3.12 (or `uv`), and a free
+[OpenRouteService API key](https://openrouteservice.org/dev/#/signup).
+
+```bash
+cd spotter
+cp .env.example .env          # set ORS_API_KEY, DJANGO_SECRET_KEY, DJANGO_DEBUG=1
+
+# Backend (terminal 1)
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r backend/requirements-dev.txt
+DJANGO_DEBUG=1 .venv/bin/python backend/manage.py runserver 127.0.0.1:8000
+
+# Frontend (terminal 2)
+pnpm install
+pnpm --filter @spotter/web dev
+```
+
+Open http://127.0.0.1:5173. Vite proxies `/api/*` to Django on port 8000.
+
+## Checks
+
+```bash
+# Backend
+.venv/bin/ruff check .
+.venv/bin/ruff format --check .
+.venv/bin/python -m pytest
+
+# Frontend
+pnpm --filter @spotter/web typecheck
+pnpm --filter @spotter/web lint
+pnpm --filter @spotter/web test
+pnpm --filter @spotter/web build
+```
+
+CI runs the same checks in `.github/workflows/ci.yml`.
+
+## Project structure
+
+```
+spotter/
+├── backend/                  Django + DRF API
+│   ├── config/               settings, urls, wsgi
+│   ├── planner/
+│   │   ├── domain/           pure risk, sampling, ranking, corridor logic
+│   │   ├── providers/        OpenRouteService and Open-Meteo clients
+│   │   ├── services/         trip planner, heatmap, departure/timezone
+│   │   ├── api/              views, serializers, responses, errors
+│   │   └── tests/            unit, provider, service, API tests
+│   └── requirements*.txt
+├── frontend/                 Vite + React + TypeScript + Tailwind
+│   └── src/
+│       ├── api/              fetch client, response parsers, endpoints
+│       ├── domain/           risk metadata and formatting
+│       ├── features/planner  form, autocomplete, route cards, state
+│       ├── features/map      MapLibre layers, popups, heatmap controls
+│       └── features/heatmap  heatmap contract types
+├── vercel.json               Vercel Services: frontend + backend, /api rewrite
+└── docs/                     architecture, rules, deployment, Loom script
+```
+
+## Docs
+
+- [Architecture and API](docs/architecture.md)
+- [Risk rules, sampling, ranking, and heatmap](docs/rules-and-algorithms.md)
+- [Deployment on Vercel](docs/deployment.md)
+- [Loom walkthrough script](docs/loom-script.md)
+
+## Key decisions and assumptions
+
+- **MapLibre GL JS + OpenFreeMap** instead of Mapbox: no token/billing risk,
+  same WebGL layer API, free vector basemap. Routing stays on ORS `driving-hgv`.
+- **OpenRouteService** supplies geocoding and truck routing with
+  `alternative_routes.target_count = 3`. If fewer alternatives exist, available
+  routes are shown with a notice; duplicates are never fabricated.
+- **Open-Meteo** supplies hourly forecasts (sustained 10 m wind, liquid rain,
+  snowfall) without an API key, using batched multi-location requests.
+- **Time:** departure is interpreted in the origin's timezone (resolved from
+  coordinates); all calculations use UTC; displays use origin local time.
+  Blank departure defaults to the next whole hour at the origin. Departures
+  are limited to the future and the available 16-day forecast window.
+- **ETA model:** checkpoint ETA prorates the ORS truck duration linearly by
+  distance along each route; live traffic is out of scope.
+- **Stateless:** no accounts, database, or saved trips. Provider responses are
+  not persisted; form inputs are remembered in `localStorage`.
+- **Out of scope:** turn-by-turn directions, live traffic, truck dimensions or
+  hazmat restrictions, kg units, and a raw-weather heatmap toggle.
+
+## Trade-offs and possible next steps
+
+- Server-side cache is not shared across serverless instances; repeated plans
+  re-fetch Open-Meteo. A small Redis/KV cache would reduce quota use.
+- ORS alternative-route generation can be slow on very long routes; provider
+  timeouts and retries surface a clear user error instead of partial results.
+- The heatmap uses blurred risk-colored corridor samples rather than a raster
+  interpolation; it stays tied to the exact discrete rule outputs.
+- Time-dependent routing/traffic could refine checkpoint ETAs in a future
+  version.

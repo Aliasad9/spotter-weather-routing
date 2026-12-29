@@ -1,0 +1,122 @@
+# Deployment on Vercel
+
+The repository is a pnpm monorepo deployed as one Vercel project using
+[Vercel Services](https://vercel.com/docs/services) (beta, available on all
+plans). Each service builds independently on a shared domain.
+
+## Configuration
+
+`vercel.json`:
+
+```json
+{
+  "services": {
+    "frontend": { "root": "frontend/", "framework": "vite" },
+    "backend": {
+      "root": "backend/",
+      "entrypoint": "config.wsgi:application",
+      "functions": {
+        "**/*.py": {
+          "maxDuration": 60,
+          "excludeFiles": "{planner/tests/**,**/__pycache__/**,**/*.pyc}"
+        }
+      }
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
+}
+```
+
+- `frontend/` is detected as Vite: install via the root pnpm workspace,
+  build `pnpm run build`, serve `dist/`.
+- `backend/` contains `manage.py`, `requirements.txt`, and `.python-version`
+  (`3.12`). Vercel's Python runtime loads `config.wsgi:application` as a
+  single Fluid compute function. `maxDuration` is 60 seconds; typical API
+  requests take 1.5–6 seconds including provider calls.
+- Top-level rewrites are ordered; `/api/*` reaches Django with the original
+  path (`/api/plan` stays `/api/plan`), and all other paths reach Vite.
+- Production has no database, so no storage integration is required.
+
+## Required environment variables (Production + Preview)
+
+Set these in the Vercel project (or with `vercel env add`):
+
+| Variable | Value |
+|---|---|
+| `ORS_API_KEY` | OpenRouteService API key (server-side only) |
+| `DJANGO_SECRET_KEY` | Long random string; required when debug is off |
+| `DJANGO_DEBUG` | `0` or omit |
+| `DJANGO_ALLOWED_HOSTS` | Optional; defaults to `localhost,127.0.0.1,.vercel.app` |
+
+Open-Meteo needs no key. Do not set `VITE_*` secrets; none are needed because
+the frontend calls relative `/api/*` paths.
+
+## Deploying
+
+### Option A — Vercel CLI
+
+```bash
+npx vercel@latest login
+npx vercel@latest link          # project root = repo root
+npx vercel@latest env add ORS_API_KEY production
+npx vercel@latest env add DJANGO_SECRET_KEY production
+npx vercel@latest --prod
+```
+
+### Option B — Git integration
+
+Push the repository to GitHub, import it in Vercel, keep the project root at
+the repository root, add the environment variables, and deploy.
+
+### Local Vercel check
+
+```bash
+npx vercel@latest dev --local
+```
+
+This runs both Services locally without requiring cloud authentication and is
+useful for validating `vercel.json` routing. Continue using the separate
+Django + Vite dev servers for day-to-day development.
+
+## Post-deploy verification
+
+1. `GET https://<domain>/api/health` → `{"status":"ok"}`.
+2. Open the app, click **Try example**, confirm three routes (or available
+   count), route cards, map layers, and checkpoint popovers.
+3. Confirm the corridor heatmap card appears and the slider/text updates
+   across 0h–48h with no requests in the browser network panel.
+4. Test an arbitrary origin/destination via autocomplete and an explicit
+   origin-local departure time.
+5. Confirm errors are readable: invalid load, past departure, and missing
+   ORS key (locally) show structured JSON/error banners rather than crashes.
+6. Open the URL logged out/incognito and on a mobile viewport.
+
+## Troubleshooting
+
+- **404 on `/api/health`**: verify top-level `rewrites` exist and `/api/*`
+  precedes the catch-all. Services are private without rewrites.
+- **503 `provider_not_configured`**: `ORS_API_KEY` missing or rejected on the
+  backend service; update env and redeploy.
+- **Frontend build cannot find pnpm workspace**: Vercel Services install from
+  the service root; keep `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and root
+  `package.json` committed. If install resolution fails, set the frontend
+  service `installCommand` to install from the repo root.
+- **Python dependency errors**: keep `requirements.txt` and
+  `.python-version` inside `backend/`; Vercel installs dependencies relative
+  to the service root. Bundle excludes tests and caches to stay under the
+  500 MB uncompressed function limit.
+- **Cold starts**: first request after idle may be slower while the Python
+  function starts; subsequent requests reuse the Fluid instance. MapLibre and
+  assets are served statically from the Vercel CDN.
+
+## Operational notes
+
+- Server-side caching is not shared across function instances; the heatmap
+  corridor cap (250 points) and batched Open-Meteo requests keep quota use
+  bounded.
+- `timezonefinder` ships offline timezone polygons; no network lookup is
+  needed for origin timezone resolution.
+- Rotate `ORS_API_KEY` if exposed, and set a Vercel spending limit.
