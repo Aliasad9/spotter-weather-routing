@@ -76,22 +76,30 @@ to avoid floating-point noise breaking ties.
 
 ## Heatmap
 
-- Corridor scope: all returned routes (union), sampled along each route every
-  25 miles at perpendicular offsets of 0, ±12.5, and ±25 miles.
-- Points within 8 miles of an existing corridor point are deduplicated. If the
-  total exceeds 250 points, along-route spacing increases by 1.35x and is
-  resampled until at or under the cap. This bounds upstream batch size and
-  response size.
-- The heatmap shows the same load-adjusted overall risk level as checkpoints,
-  using the same discrete colors. It is intentionally not a raw wind/rain/snow
-  layer.
+- Corridor scope: the **union of all returned routes** inside a 25-mile buffer.
+  The backend builds a regular lat/lon grid over the buffered union bounds
+  (with a 12-mile transparent raster margin). Grid spacing is chosen from the
+  estimated corridor area (target ~200 cells, clamped 2–30 miles) and
+  increased by 1.2x until at most 250 cells remain.
+- A cell is included when its center lies within the 25-mile buffer of any
+  route sample (route geometry sampled every 4 miles, with a 0.75-mile
+  tolerance). Cells are stored with `row`/`col` on the grid; row 0 is the
+  southern edge.
+- The heatmap shows the same load-adjusted overall risk level as checkpoints
+  at each cell. It is intentionally not a raw wind/rain/snow layer.
 - 49 hours are computed: `departure_utc + 0..48h`. Hour 0 is the resolved
   departure time, not "now". Each hour interpolates the hourly forecast at
   that instant, so whole-hour departures use exact forecast hours while
   minute-level departures remain consistent with checkpoint interpolation.
-- The frontend renders points as blurred circles colored by discrete risk
-  score; color is tied to the point's value, not to overlap density. Switching
-  hours replaces feature properties client-side with no network calls.
+- Frontend rendering: invalid/outside cells are first filled with the nearest
+  valid cell's risk so interpolation has no holes. The raster canvas uses
+  Web Mercator pixel coordinates, bilinear interpolation of the numeric risk
+  score grid (0–4), and a continuous color LUT whose stops match the five
+  legend colors (teal → amber → orange → red → purple via HSL hue
+  interpolation). A feathered 25-mile corridor mask is painted from the route
+  polylines and applied as alpha, so the field fades smoothly instead of
+  showing discs, rows, or grid edges. Slider changes only redraw canvas pixels
+  client-side; no network calls occur while scrubbing or playing.
 
 ## Time and forecast window
 

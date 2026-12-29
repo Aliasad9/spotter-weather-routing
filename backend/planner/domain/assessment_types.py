@@ -58,6 +58,39 @@ class ResolvedDeparture:
 
 
 @dataclass(frozen=True)
+class CorridorCell:
+    row: int
+    col: int
+    coordinate: Coordinate
+
+
+@dataclass(frozen=True)
+class CorridorGrid:
+    west: float
+    east: float
+    south: float
+    north: float
+    rows: int
+    cols: int
+    buffer_miles: float
+    cells: tuple[CorridorCell, ...]
+
+
+@dataclass(frozen=True)
+class HeatmapCell:
+    row: int
+    col: int
+    risk_levels: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class HeatmapResult:
+    grid: CorridorGrid
+    hours: tuple[datetime, ...]
+    cells: tuple[HeatmapCell, ...]
+
+
+@dataclass(frozen=True)
 class PlannedTrip:
     origin: Place
     destination: Place
@@ -66,16 +99,4 @@ class PlannedTrip:
     interval_mi: int
     routes: tuple[RoutePlan, ...]
     recommendation: Recommendation
-    corridor_points: tuple[Coordinate, ...]
-
-
-@dataclass(frozen=True)
-class HeatmapPoint:
-    coordinate: Coordinate
-    risk_levels: tuple[int, ...]
-
-
-@dataclass(frozen=True)
-class HeatmapResult:
-    hours: tuple[datetime, ...]
-    points: tuple[HeatmapPoint, ...]
+    corridor: CorridorGrid

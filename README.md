@@ -23,9 +23,10 @@ weather risk, load weight, and travel time, then recommends the safest option.
   miles, distance-weighted average risk, then travel time.
 - Shows all routes, risk-colored checkpoints, ETAs, summaries, and a
   checkpoint popover with the exact weather values and rules applied.
-- Renders a risk heatmap along all route corridors with a 0–48 hour forecast
-  slider (departure-relative) and play/pause animation. All 49 hourly layers
-  are precomputed server-side; scrubbing makes zero network requests.
+- Renders a smooth interpolated risk heatmap along the union of all route
+  corridors with a 0–48 hour forecast slider (departure-relative) and
+  play/pause animation. All 49 hourly layers are precomputed server-side;
+  scrubbing makes zero network requests.
 
 ## Quick start
 
@@ -83,7 +84,7 @@ spotter/
 │       ├── api/              fetch client, response parsers, endpoints
 │       ├── domain/           risk metadata and formatting
 │       ├── features/planner  form, autocomplete, route cards, state
-│       ├── features/map      MapLibre layers, popups, heatmap controls
+│       ├── features/map      MapLibre layers, raster heatmap, popups, controls
 │       └── features/heatmap  heatmap contract types
 ├── vercel.json               Vercel Services: frontend + backend, /api rewrite
 └── docs/                     architecture, rules, deployment, Loom script
@@ -124,7 +125,8 @@ spotter/
   re-fetch Open-Meteo. A small Redis/KV cache would reduce quota use.
 - ORS alternative-route generation can be slow on very long routes; provider
   timeouts and retries surface a clear user error instead of partial results.
-- The heatmap uses blurred risk-colored corridor samples rather than a raster
-  interpolation; it stays tied to the exact discrete rule outputs.
+- The heatmap raster interpolates numeric risk scores between corridor grid
+  cells for a continuous visual gradient; rule evaluation and ranking still
+  use the exact discrete checkpoint values.
 - Time-dependent routing/traffic could refine checkpoint ETAs in a future
   version.

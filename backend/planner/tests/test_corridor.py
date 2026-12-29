@@ -1,9 +1,10 @@
 import math
 
+import pytest
 from planner.domain.corridor import (
     CORRIDOR_BUFFER_MILES,
-    MAX_CORRIDOR_POINTS,
-    sample_corridor,
+    MAX_CORRIDOR_CELLS,
+    build_corridor_grid,
 )
 from planner.domain.route_types import Coordinate, RoutePath
 from planner.domain.sampling import haversine_miles
@@ -39,45 +40,85 @@ def distance_to_segment_miles(point: Coordinate, start: Coordinate, end: Coordin
     return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
-def test_corridor_points_stay_within_buffer_of_route() -> None:
+def distance_to_route_miles(point: Coordinate, path: RoutePath) -> float:
+    return min(
+        distance_to_segment_miles(point, start, end)
+        for start, end in zip(path.coordinates, path.coordinates[1:], strict=False)
+    )
+
+
+def test_grid_cells_follow_route_corridor_within_buffer() -> None:
     start = Coordinate(40.0, -105.0)
     end = Coordinate(41.0, -105.0)
-    corridor = sample_corridor((route("r1", start, end),))
+    path = route("r1", start, end)
 
-    assert len(corridor) > 5
-    for point in corridor:
-        assert distance_to_segment_miles(point, start, end) <= CORRIDOR_BUFFER_MILES + 0.5
+    grid = build_corridor_grid((path,))
 
-
-def test_corridor_respects_max_points_for_long_routes() -> None:
-    long_route = route("long", Coordinate(30.0, -105.0), Coordinate(45.0, -105.0))
-
-    corridor = sample_corridor((long_route,), max_points=MAX_CORRIDOR_POINTS)
-
-    assert len(corridor) == MAX_CORRIDOR_POINTS or len(corridor) <= MAX_CORRIDOR_POINTS
-    assert 0 < len(corridor) <= MAX_CORRIDOR_POINTS
+    assert grid.rows > 0
+    assert grid.cols > 0
+    assert len(grid.cells) > 5
+    assert grid.buffer_miles == pytest.approx(CORRIDOR_BUFFER_MILES)
+    for cell in grid.cells:
+        distance = distance_to_route_miles(cell.coordinate, path)
+        assert distance <= CORRIDOR_BUFFER_MILES + 1.5
 
 
-def test_corridor_deduplicates_shared_route_segments() -> None:
-    shared = route("shared", Coordinate(40.0, -105.0), Coordinate(41.0, -105.0))
-    reversed_route = route("reverse", Coordinate(41.0, -105.0), Coordinate(40.0, -105.0))
-
-    single = sample_corridor((shared,))
-    overlapping = sample_corridor((shared, reversed_route))
-
-    assert len(overlapping) <= len(single) * 1.2
-
-
-def test_corridor_is_deterministic_and_offsets_both_sides() -> None:
+def test_grid_cells_are_unique_regular_and_inside_bounds() -> None:
     path = route("r1", Coordinate(40.0, -105.0), Coordinate(41.0, -105.0))
 
-    first = sample_corridor((path,))
-    second = sample_corridor((path,))
+    grid = build_corridor_grid((path,))
+
+    positions = [(cell.row, cell.col) for cell in grid.cells]
+    assert positions == sorted(positions)
+    assert len(positions) == len(set(positions))
+    lat_span = grid.north - grid.south
+    lon_span = grid.east - grid.west
+    for cell in grid.cells:
+        assert 0 <= cell.row < grid.rows
+        assert 0 <= cell.col < grid.cols
+        expected_lat = grid.south + (cell.row + 0.5) * lat_span / grid.rows
+        expected_lon = grid.west + (cell.col + 0.5) * lon_span / grid.cols
+        assert cell.coordinate.lat == pytest.approx(expected_lat)
+        assert cell.coordinate.lon == pytest.approx(expected_lon)
+
+
+def test_grid_is_union_of_multiple_route_corridors() -> None:
+    west_route = route("west", Coordinate(40.0, -105.0), Coordinate(41.0, -105.0))
+    east_route = route("east", Coordinate(40.0, -103.0), Coordinate(41.0, -103.0))
+
+    single = build_corridor_grid((west_route,))
+    both = build_corridor_grid((west_route, east_route))
+
+    west_near = [
+        cell for cell in both.cells if distance_to_route_miles(cell.coordinate, west_route) <= 26
+    ]
+    east_near = [
+        cell for cell in both.cells if distance_to_route_miles(cell.coordinate, east_route) <= 26
+    ]
+    assert len(west_near) > 0
+    assert len(east_near) > 0
+    assert both.east > single.east
+    assert not any(
+        distance_to_route_miles(cell.coordinate, east_route) <= 26 for cell in single.cells
+    )
+
+
+def test_grid_respects_max_cells_for_long_routes() -> None:
+    long_route = route("long", Coordinate(30.0, -105.0), Coordinate(45.0, -105.0))
+
+    grid = build_corridor_grid((long_route,), max_cells=MAX_CORRIDOR_CELLS)
+
+    assert 0 < len(grid.cells) <= MAX_CORRIDOR_CELLS
+
+
+def test_grid_is_deterministic_and_empty_without_routes() -> None:
+    path = route("r1", Coordinate(40.0, -105.0), Coordinate(41.0, -105.0))
+
+    first = build_corridor_grid((path,))
+    second = build_corridor_grid((path,))
+    empty = build_corridor_grid(())
 
     assert first == second
-    longitudes = [point.lon for point in first]
-    assert min(longitudes) < -105.0 < max(longitudes)
-
-
-def test_corridor_returns_empty_without_routes() -> None:
-    assert sample_corridor(()) == ()
+    assert empty.cells == ()
+    assert empty.rows == 0
+    assert empty.cols == 0

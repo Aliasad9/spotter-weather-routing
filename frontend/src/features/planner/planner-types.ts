@@ -88,6 +88,28 @@ export interface Recommendation {
   warning: string | null;
 }
 
+export interface GridSpec {
+  west: number;
+  east: number;
+  south: number;
+  north: number;
+  rows: number;
+  cols: number;
+  buffer_miles: number;
+}
+
+export interface CorridorCell {
+  row: number;
+  col: number;
+  lat: number;
+  lon: number;
+}
+
+export interface Corridor {
+  grid: GridSpec;
+  cells: CorridorCell[];
+}
+
 export interface TripPlan {
   origin: Place;
   destination: Place;
@@ -96,5 +118,5 @@ export interface TripPlan {
   interval_mi: IntervalMiles;
   routes: RoutePlan[];
   recommendation: Recommendation;
-  corridor_points: CoordinatePoint[];
+  corridor: Corridor;
 }

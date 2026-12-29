@@ -26,7 +26,8 @@ Vite frontend, so the browser only makes same-origin requests (no CORS).
   - `weather.py` — normalized reading type and hourly interpolation.
   - `sampling.py` — haversine distances, checkpoint placement, ETAs.
   - `recommendation.py` — summaries, lexicographic ranking, reasons, warning.
-  - `corridor.py` — buffered corridor sample points with dedupe/size cap.
+  - `corridor.py` — regular corridor grid over the union of routes, clipped
+    to a 25-mile buffer and capped at 250 cells.
   - `assessment_types.py`, `route_types.py`, `errors.py` — typed contracts.
 - `planner/providers/` — isolated HTTP clients and error taxonomy.
   - `ors.py` — HeiGIT API: `/pelias/v1/autocomplete`,
@@ -40,8 +41,8 @@ Vite frontend, so the browser only makes same-origin requests (no CORS).
   - `departure.py` — origin timezone lookup, departure validation, forecast
     date window checks.
   - `planner.py` — geocode input is already resolved; routes, samples, batches
-    weather, assesses checkpoints, ranks, builds corridor points.
-  - `heatmap.py` — 49 hourly risk layers for corridor points.
+    weather, assesses checkpoints, ranks, builds the corridor grid.
+  - `heatmap.py` — 49 hourly risk layers for every corridor grid cell.
   - `geocoding.py` — search results with timezone labels.
 - `planner/api/` — DRF views, input serializers, response builders, consistent
   error envelope, client factories.
@@ -99,7 +100,9 @@ Response includes:
   (`wind`, `wind_adjusted`, `rain`, `snow`, `overall`, `load_rule`);
 - `summary`: distance, duration, arrival, miles per risk level, `avg_risk`;
 - `recommendation`: `route_id`, `reasons[]`, nullable `warning`;
-- `corridor_points[]` for the heatmap request.
+- `corridor`: `{ grid, cells[] }` describing the regular corridor grid
+  (`west`, `east`, `south`, `north`, `rows`, `cols`, `buffer_miles`) and its
+  in-corridor cells (`row`, `col`, `lat`, `lon`).
 
 ### `POST /api/heatmap`
 
@@ -107,15 +110,21 @@ Request:
 
 ```json
 {
-  "points": [{ "lat": 39.7, "lon": -104.9 }],
+  "corridor": {
+    "grid": {
+      "west": -118.9, "east": -111.4, "south": 32.9, "north": 35.4,
+      "rows": 10, "cols": 24, "buffer_miles": 25
+    },
+    "cells": [{ "row": 0, "col": 0, "lat": 33.0, "lon": -118.5 }]
+  },
   "departure_utc": "2026-12-29T17:00:00Z",
   "load_lb": 42000
 }
 ```
 
-Accepts 1–250 points. Returns `hours[]` (49 aware UTC timestamps, departure
-hour 0 through hour 48) and `points[]` with `lat`, `lon`, and `risk` as 49
-integers 0–4.
+Accepts 1–250 unique cells inside the grid bounds. Returns the same `grid`,
+`hours[]` (49 aware UTC timestamps, departure hour 0 through hour 48) and
+`cells[]` with `row`, `col`, and `risk` as 49 integers 0–4.
 
 ### Error statuses
 
@@ -143,11 +152,16 @@ integers 0–4.
 - MapLibre WebGL renders route lines and checkpoint circles in dedicated
   GeoJSON sources; changing the selected route updates feature properties
   rather than rebuilding the map.
-- The heatmap is a blurred circle layer colored directly by each point's
-  discrete risk score (not density), avoiding misreading overlap as severity.
-- All 49 hours arrive in one `/api/heatmap` response. The slider only updates
-  the 222-ish point feature scores client-side; no network requests happen
-  while scrubbing or playing.
+- The heatmap is a transparent Web Mercator raster canvas attached as a
+  MapLibre canvas source (rendered with linear resampling under the routes).
+  Cells are bilinearly interpolated across the corridor grid, with a
+  continuous color ramp through the five risk colors and a feathered alpha
+  mask built from the buffered route union. No blurred point discs are used.
+- All 49 hours arrive in one `/api/heatmap` response. The slider redraws the
+  raster pixels client-side from precomputed grid values; no network requests
+  happen while scrubbing or playing.
+- Raster geometry, nearest-cell fill, pixel-to-grid lookup, color LUT, and
+  mask sizing are small pure modules under `features/map/` with unit tests.
 - Viewport fitting, resize observation, popups, and interactions are isolated
   in small modules; popups are built with DOM APIs (`textContent`) rather than
   HTML injection.

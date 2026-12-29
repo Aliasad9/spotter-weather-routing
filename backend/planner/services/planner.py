@@ -8,7 +8,7 @@ from planner.domain.assessment_types import (
     PlannedTrip,
     RoutePlan,
 )
-from planner.domain.corridor import sample_corridor
+from planner.domain.corridor import build_corridor_grid
 from planner.domain.errors import (
     InvalidTripInput,
     RouteNotFound,
@@ -110,7 +110,7 @@ def plan_trip(
         )
 
     ranked, recommendation = rank_routes(tuple(route_plans))
-    corridor = sample_corridor(tuple(plan.path for plan in ranked))
+    corridor = build_corridor_grid(tuple(plan.path for plan in ranked))
 
     return PlannedTrip(
         origin=request.origin,
@@ -120,5 +120,5 @@ def plan_trip(
         interval_mi=request.interval_mi,
         routes=ranked,
         recommendation=recommendation,
-        corridor_points=corridor,
+        corridor=corridor,
     )

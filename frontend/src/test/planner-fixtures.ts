@@ -1,3 +1,4 @@
+import type { HeatmapResult } from "../features/heatmap/heatmap-types";
 import type {
   Checkpoint,
   RoutePlan,
@@ -102,9 +103,39 @@ export function makeTripPlan(): TripPlan {
       reasons: ["Zero No-Travel miles", "Zero Severe miles"],
       warning: null,
     },
-    corridor_points: [
-      { lat: 39.7, lon: -104.9 },
-      { lat: 39.4, lon: -100 },
+    corridor: {
+      grid: {
+        west: -105,
+        east: -95,
+        south: 38.5,
+        north: 40.5,
+        rows: 2,
+        cols: 2,
+        buffer_miles: 25,
+      },
+      cells: [
+        { row: 0, col: 0, lat: 39, lon: -104.5 },
+        { row: 0, col: 1, lat: 39, lon: -95.5 },
+        { row: 1, col: 0, lat: 40, lon: -104.5 },
+        { row: 1, col: 1, lat: 40, lon: -95.5 },
+      ],
+    },
+  };
+}
+
+export function makeHeatmapResult(): HeatmapResult {
+  return {
+    grid: makeTripPlan().corridor.grid,
+    hours: [
+      "2026-12-29T17:00:00Z",
+      "2026-12-29T18:00:00Z",
+      "2026-12-29T19:00:00Z",
+    ],
+    cells: [
+      { row: 0, col: 0, risk: [0, 1, 4] },
+      { row: 0, col: 1, risk: [2, 2, 2] },
+      { row: 1, col: 0, risk: [0, 0, 3] },
+      { row: 1, col: 1, risk: [1, 2, 2] },
     ],
   };
 }

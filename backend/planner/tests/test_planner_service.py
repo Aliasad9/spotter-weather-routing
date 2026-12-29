@@ -36,7 +36,9 @@ def test_plan_trip_orchestrates_routes_weather_ranking_and_corridor() -> None:
     assert all(route.summary.severe_miles > 0 for route in trip.routes)
     assert all(route.summary.no_travel_miles == 0 for route in trip.routes)
     assert weather.calls[0]["count"] == sum(len(route.checkpoints) for route in trip.routes)
-    assert 0 < len(trip.corridor_points) <= 250
+    assert 0 < len(trip.corridor.cells) <= 250
+    assert trip.corridor.rows > 0
+    assert trip.corridor.cols > 0
 
 
 def test_plan_trip_requests_forecast_through_heatmap_window() -> None:

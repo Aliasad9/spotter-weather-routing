@@ -5,6 +5,7 @@ from typing import Any
 
 from planner.domain.assessment_types import (
     CheckpointAssessment,
+    CorridorGrid,
     HeatmapResult,
     PlannedTrip,
     RoutePlan,
@@ -33,24 +34,45 @@ def build_plan_response(trip: PlannedTrip) -> dict[str, Any]:
             "reasons": list(trip.recommendation.reasons),
             "warning": trip.recommendation.warning,
         },
-        "corridor_points": [
-            {"lat": round(point.lat, 5), "lon": round(point.lon, 5)}
-            for point in trip.corridor_points
-        ],
+        "corridor": {
+            "grid": _grid_payload(trip.corridor),
+            "cells": [
+                {
+                    "row": cell.row,
+                    "col": cell.col,
+                    "lat": round(cell.coordinate.lat, 5),
+                    "lon": round(cell.coordinate.lon, 5),
+                }
+                for cell in trip.corridor.cells
+            ],
+        },
     }
 
 
 def build_heatmap_response(result: HeatmapResult) -> dict[str, Any]:
     return {
+        "grid": _grid_payload(result.grid),
         "hours": [iso_utc(hour) for hour in result.hours],
-        "points": [
+        "cells": [
             {
-                "lat": round(point.coordinate.lat, 5),
-                "lon": round(point.coordinate.lon, 5),
-                "risk": list(point.risk_levels),
+                "row": cell.row,
+                "col": cell.col,
+                "risk": list(cell.risk_levels),
             }
-            for point in result.points
+            for cell in result.cells
         ],
+    }
+
+
+def _grid_payload(grid: CorridorGrid) -> dict[str, Any]:
+    return {
+        "west": round(grid.west, 5),
+        "east": round(grid.east, 5),
+        "south": round(grid.south, 5),
+        "north": round(grid.north, 5),
+        "rows": grid.rows,
+        "cols": grid.cols,
+        "buffer_miles": grid.buffer_miles,
     }
 
 

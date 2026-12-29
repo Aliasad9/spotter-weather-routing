@@ -1,6 +1,5 @@
 import type { FeatureCollection, LineString, Point } from "geojson";
-import type { RiskLevel, RiskScore } from "../../domain/risk";
-import type { HeatmapResult } from "../heatmap/heatmap-types";
+import type { RiskLevel } from "../../domain/risk";
 import type { TripPlan } from "../planner/planner-types";
 
 interface RouteFeatureProps {
@@ -14,10 +13,6 @@ interface CheckpointFeatureProps {
   checkpointIndex: number;
   risk: RiskLevel;
   selected: boolean;
-}
-
-interface HeatmapFeatureProps {
-  score: RiskScore;
 }
 
 export function buildRoutesData(
@@ -63,25 +58,6 @@ export function buildCheckpointsData(
   }
 
   return { type: "FeatureCollection", features };
-}
-
-export function buildHeatmapData(
-  heatmap: HeatmapResult | null,
-  hour: number,
-): FeatureCollection<Point, HeatmapFeatureProps> {
-  if (!heatmap || heatmap.points.length === 0) {
-    return { type: "FeatureCollection", features: [] };
-  }
-  const safeHour = Math.max(0, Math.min(hour, heatmap.hours.length - 1));
-
-  return {
-    type: "FeatureCollection",
-    features: heatmap.points.map((point) => ({
-      type: "Feature",
-      properties: { score: point.risk[safeHour] ?? 0 },
-      geometry: { type: "Point", coordinates: [point.lon, point.lat] },
-    })),
-  };
 }
 
 export function emptyFeatureCollection(): FeatureCollection {

@@ -1,8 +1,13 @@
 import type { FeatureCollection } from "geojson";
-import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
+import type {
+  CanvasSource,
+  GeoJSONSource,
+  Map as MapLibreMap,
+} from "maplibre-gl";
+import type { HeatmapRaster } from "./heatmap-raster";
 import { emptyFeatureCollection } from "./map-data";
 
-export const HEATMAP_SOURCE = "corridor-heatmap";
+const HEATMAP_SOURCE = "corridor-heatmap";
 export const ROUTES_SOURCE = "routes";
 export const CHECKPOINTS_SOURCE = "checkpoints";
 
@@ -24,46 +29,10 @@ export function setSourceData(
 }
 
 export function initializeMapLayers(map: MapLibreMap): void {
-  map.addSource(HEATMAP_SOURCE, { type: "geojson", data: emptyFeatureCollection() });
-  map.addLayer({
-    id: HEATMAP_LAYER,
-    type: "circle",
-    source: HEATMAP_SOURCE,
-    paint: {
-      "circle-color": [
-        "match",
-        ["get", "score"],
-        0,
-        "#0f766e",
-        1,
-        "#d97706",
-        2,
-        "#ea580c",
-        3,
-        "#dc2626",
-        4,
-        "#581c87",
-        "#64748b",
-      ],
-      "circle-radius": [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        3,
-        22,
-        5,
-        36,
-        8,
-        62,
-        11,
-        90,
-      ],
-      "circle-blur": 0.85,
-      "circle-opacity": 0.42,
-    },
+  map.addSource(ROUTES_SOURCE, {
+    type: "geojson",
+    data: emptyFeatureCollection(),
   });
-
-  map.addSource(ROUTES_SOURCE, { type: "geojson", data: emptyFeatureCollection() });
   map.addSource(CHECKPOINTS_SOURCE, {
     type: "geojson",
     data: emptyFeatureCollection(),
@@ -137,4 +106,49 @@ export function initializeMapLayers(map: MapLibreMap): void {
       "circle-opacity": ["case", ["get", "selected"], 1, 0.7],
     },
   });
+}
+
+export function removeHeatmapRaster(map: MapLibreMap): void {
+  if (map.getLayer(HEATMAP_LAYER)) {
+    map.removeLayer(HEATMAP_LAYER);
+  }
+  if (map.getSource(HEATMAP_SOURCE)) {
+    map.removeSource(HEATMAP_SOURCE);
+  }
+}
+
+export function attachHeatmapRaster(
+  map: MapLibreMap,
+  raster: HeatmapRaster,
+): void {
+  removeHeatmapRaster(map);
+  map.addSource(HEATMAP_SOURCE, {
+    type: "canvas",
+    canvas: raster.canvas,
+    animate: false,
+    coordinates: raster.coordinates,
+  });
+  map.addLayer(
+    {
+      id: HEATMAP_LAYER,
+      type: "raster",
+      source: HEATMAP_SOURCE,
+      paint: {
+        "raster-opacity": 1,
+        "raster-fade-duration": 0,
+        "raster-resampling": "linear",
+      },
+    },
+    map.getLayer(ROUTES_CASING_LAYER) ? ROUTES_CASING_LAYER : undefined,
+  );
+  refreshHeatmapRaster(map);
+}
+
+export function refreshHeatmapRaster(map: MapLibreMap): void {
+  const source = map.getSource(HEATMAP_SOURCE);
+  if (source && "play" in source && "pause" in source) {
+    const canvasSource = source as CanvasSource;
+    canvasSource.play();
+    canvasSource.pause();
+  }
 }

@@ -45,10 +45,13 @@ live hosted URL open in a fresh window.
 - State: "49 hourly layers are precomputed by one `/api/heatmap` call; the
   slider only swaps discrete point risk scores client-side, so scrubbing makes
   zero network requests."
-- Show the legend (Low/Moderate/High/Severe/No Travel) and note blurred circles
-  are colored by the point's discrete risk score, not overlap density.
-- Show corridor sampling in `domain/corridor.py`: 25-mile spacing with ±25
-  mile offsets, 8-mile dedupe, adaptive scaling to the 250-point cap.
+- Show the legend (Low/Moderate/High/Severe/No Travel) and note the raster
+  bilinearly interpolates numeric risk grid values through a continuous
+  teal→amber→orange→red→purple ramp, with a feathered mask around the route
+  union.
+- Show corridor grid generation in `domain/corridor.py`: regular grid over
+  the 25-mile buffered union of routes, adaptive spacing, 250-cell cap, plus
+  the client raster pipeline (`heatmap-raster.ts`, `heatmap-lookup.ts`).
 
 ## 5:30–6:45 — Architecture and code quality
 
@@ -57,7 +60,7 @@ live hosted URL open in a fresh window.
   `api/` DRF validation and consistent error envelope.
 - Frontend: typed runtime response parsers, abortable requests, MapLibre
   layers/data builders, DOM-built popups, persisted form draft.
-- Tests: 134 backend tests plus 26 frontend tests; show CI workflow and
+- Tests: 134 backend tests plus 35 frontend tests; show CI workflow and
   `ruff`/`oxlint`/`tsc` briefly.
 - Mention Vercel Services config: one domain, `/api/*` → Django, rest → Vite.
 

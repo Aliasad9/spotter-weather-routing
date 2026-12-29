@@ -30,7 +30,7 @@ export function usePlanner() {
     try {
       const result = await fetchHeatmap(
         {
-          points: trip.corridor_points,
+          corridor: trip.corridor,
           departure_utc: trip.departure.utc,
           load_lb: trip.load_lb,
         },

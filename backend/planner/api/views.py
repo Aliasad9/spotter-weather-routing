@@ -8,8 +8,9 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from planner.api import factories
+from planner.api.heatmap_serializers import HeatmapRequestSerializer
 from planner.api.responses import build_heatmap_response, build_plan_response
-from planner.api.serializers import HeatmapRequestSerializer, PlanRequestSerializer
+from planner.api.serializers import PlanRequestSerializer
 from planner.services.geocoding import search_places
 from planner.services.heatmap import build_heatmap
 from planner.services.planner import plan_trip
@@ -68,7 +69,7 @@ def heatmap(request: Request) -> Response:
     serializer.is_valid(raise_exception=True)
 
     result = build_heatmap(
-        serializer.to_points(),
+        serializer.to_corridor_grid(),
         serializer.validated_data["departure_utc"],
         float(serializer.validated_data["load_lb"]),
         weather=factories.make_weather_client(),

@@ -1,34 +1,35 @@
-import type { HeatmapPoint, HeatmapResult } from "../features/heatmap/heatmap-types";
+import type { HeatmapCell, HeatmapResult } from "../features/heatmap/heatmap-types";
 import {
   asArray,
-  asNumber,
+  asInteger,
   asRecord,
   asRiskScore,
   asString,
 } from "./parse-shared";
+import { parseGridSpec } from "./parse-corridor";
 
 export function parseHeatmapResult(value: unknown): HeatmapResult {
   const root = asRecord(value, "response");
+  const grid = parseGridSpec(root.grid, "grid");
   const hours = asArray(root.hours, "hours").map((hour, index) =>
     asString(hour, `hours[${index}]`),
   );
-  const rawPoints = asArray(root.points, "points");
-  const points = rawPoints.map((item, index) =>
-    parseHeatmapPoint(item, `points[${index}]`),
+  const cells = asArray(root.cells, "cells").map((item, index) =>
+    parseHeatmapCell(item, `cells[${index}]`),
   );
 
-  return { hours, points };
+  return { grid, hours, cells };
 }
 
-function parseHeatmapPoint(value: unknown, field: string): HeatmapPoint {
+function parseHeatmapCell(value: unknown, field: string): HeatmapCell {
   const record = asRecord(value, field);
   const risk = asArray(record.risk, `${field}.risk`).map((score, index) =>
     asRiskScore(score, `${field}.risk[${index}]`),
   );
 
   return {
-    lat: asNumber(record.lat, `${field}.lat`),
-    lon: asNumber(record.lon, `${field}.lon`),
+    row: asInteger(record.row, `${field}.row`),
+    col: asInteger(record.col, `${field}.col`),
     risk,
   };
 }

@@ -3,18 +3,16 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import type { HeatmapResult } from "../heatmap/heatmap-types";
 import type { TripPlan } from "../planner/planner-types";
-import {
-  buildCheckpointsData,
-  buildHeatmapData,
-  buildRoutesData,
-  emptyFeatureCollection,
-} from "./map-data";
+import { createHeatmapRaster, type HeatmapRaster } from "./heatmap-raster";
+import { buildCheckpointsData, buildRoutesData, emptyFeatureCollection } from "./map-data";
 import { bindCheckpointPopups } from "./map-interactions";
 import {
   CHECKPOINTS_SOURCE,
-  HEATMAP_SOURCE,
   ROUTES_SOURCE,
+  attachHeatmapRaster,
   initializeMapLayers,
+  refreshHeatmapRaster,
+  removeHeatmapRaster,
   setSourceData,
 } from "./map-layers";
 
@@ -36,6 +34,9 @@ export function TripMap({
 }: TripMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const rasterRef = useRef<HeatmapRaster | null>(null);
+  const selectedHourRef = useRef(selectedHour);
+  selectedHourRef.current = selectedHour;
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -115,8 +116,40 @@ export function TripMap({
     if (!ready || !map) {
       return;
     }
-    setSourceData(map, HEATMAP_SOURCE, buildHeatmapData(heatmap, selectedHour));
-  }, [heatmap, ready, selectedHour]);
+    if (!plan || !heatmap) {
+      removeHeatmapRaster(map);
+      rasterRef.current = null;
+      return;
+    }
+    const raster = createHeatmapRaster(
+      plan.routes.map((route) => route.geometry.coordinates),
+      heatmap,
+    );
+    if (!raster) {
+      removeHeatmapRaster(map);
+      rasterRef.current = null;
+      return;
+    }
+    raster.renderHour(selectedHourRef.current);
+    rasterRef.current = raster;
+    attachHeatmapRaster(map, raster);
+
+    return () => {
+      removeHeatmapRaster(map);
+      if (rasterRef.current === raster) {
+        rasterRef.current = null;
+      }
+    };
+  }, [heatmap, plan, ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !rasterRef.current) {
+      return;
+    }
+    rasterRef.current.renderHour(selectedHour);
+    refreshHeatmapRaster(map);
+  }, [ready, selectedHour]);
 
   useEffect(() => {
     const map = mapRef.current;

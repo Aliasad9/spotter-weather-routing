@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import bisect
 import math
 
+from planner.domain.assessment_types import CorridorCell, CorridorGrid
 from planner.domain.route_types import Coordinate, RoutePath
 from planner.domain.sampling import (
     cumulative_distances,
@@ -12,114 +12,183 @@ from planner.domain.sampling import (
 
 MILES_PER_DEGREE_LAT = 69.172
 CORRIDOR_BUFFER_MILES = 25.0
-CORRIDOR_OFFSETS_MILES = (-25.0, -12.5, 0.0, 12.5, 25.0)
-BASE_ALONG_SPACING_MILES = 25.0
-MAX_CORRIDOR_POINTS = 250
-DEDUPE_DISTANCE_MILES = 8.0
-MIN_POSITION_EPSILON_MI = 1e-9
+GRID_PADDING_MILES = 12.0
+TARGET_CORRIDOR_CELLS = 200
+MAX_CORRIDOR_CELLS = 250
+MIN_CELL_SIZE_MILES = 2.0
+MAX_CELL_SIZE_MILES = 30.0
+ROUTE_SAMPLE_SPACING_MILES = 4.0
+CELL_TOLERANCE_MILES = 0.75
+GRID_PADDING_EPSILON = 0.5
+MAX_MERCATOR_LAT = 85.0
 
 
-def sample_corridor(
+def build_corridor_grid(
     routes: tuple[RoutePath, ...],
     *,
-    max_points: int = MAX_CORRIDOR_POINTS,
-) -> tuple[Coordinate, ...]:
+    buffer_miles: float = CORRIDOR_BUFFER_MILES,
+    max_cells: int = MAX_CORRIDOR_CELLS,
+    target_cells: int = TARGET_CORRIDOR_CELLS,
+) -> CorridorGrid:
     if not routes:
-        return ()
-    if max_points < len(CORRIDOR_OFFSETS_MILES):
-        raise ValueError("max_points is too small for corridor offsets.")
+        return CorridorGrid(
+            west=0.0,
+            east=0.0,
+            south=0.0,
+            north=0.0,
+            rows=0,
+            cols=0,
+            buffer_miles=buffer_miles,
+            cells=(),
+        )
+    if max_cells < 1:
+        raise ValueError("max_cells must be positive.")
 
-    spacing = BASE_ALONG_SPACING_MILES
+    lats = [point.lat for route in routes for point in route.coordinates]
+    lons = [point.lon for route in routes for point in route.coordinates]
+    mid_lat = (min(lats) + max(lats)) / 2
+    cos_mid = max(0.1, math.cos(math.radians(mid_lat)))
+    bounds_pad = buffer_miles + GRID_PADDING_MILES
+    lat_pad = bounds_pad / MILES_PER_DEGREE_LAT
+    lon_pad = bounds_pad / (MILES_PER_DEGREE_LAT * cos_mid)
+    south = max(-MAX_MERCATOR_LAT, min(lats) - lat_pad)
+    north = min(MAX_MERCATOR_LAT, max(lats) + lat_pad)
+    west = max(-180.0, min(lons) - lon_pad)
+    east = min(180.0, max(lons) + lon_pad)
+
+    total_length = sum(route.distance_mi for route in routes)
+    area_estimate = max(total_length * 2 * buffer_miles, 1.0)
+    spacing = min(
+        max(math.sqrt(area_estimate / target_cells), MIN_CELL_SIZE_MILES),
+        MAX_CELL_SIZE_MILES,
+    )
+    sample_points = _route_sample_points(routes)
+
+    grid = CorridorGrid(
+        west=west,
+        east=east,
+        south=south,
+        north=north,
+        rows=0,
+        cols=0,
+        buffer_miles=buffer_miles,
+        cells=(),
+    )
+    for _ in range(30):
+        grid = _build_grid(
+            west=west,
+            east=east,
+            south=south,
+            north=north,
+            spacing_miles=spacing,
+            buffer_miles=buffer_miles,
+            sample_points=sample_points,
+        )
+        if len(grid.cells) <= max_cells:
+            return grid
+        spacing *= 1.2
+
+    return grid
+
+
+def _build_grid(
+    *,
+    west: float,
+    east: float,
+    south: float,
+    north: float,
+    spacing_miles: float,
+    buffer_miles: float,
+    sample_points: tuple[Coordinate, ...],
+) -> CorridorGrid:
+    lat_span = max(1e-6, north - south)
+    lon_span = max(1e-6, east - west)
+    mid_lat = (south + north) / 2
+    cos_mid = max(0.1, math.cos(math.radians(mid_lat)))
+    lat_step = spacing_miles / MILES_PER_DEGREE_LAT
+    lon_step = spacing_miles / (MILES_PER_DEGREE_LAT * cos_mid)
+    rows = max(1, math.ceil(lat_span / lat_step))
+    cols = max(1, math.ceil(lon_span / lon_step))
+    cell_lat = lat_span / rows
+    cell_lon = lon_span / cols
+    valid: set[int] = set()
+
+    for point in sample_points:
+        cos_point = max(0.2, math.cos(math.radians(point.lat)))
+        lat_radius = buffer_miles / MILES_PER_DEGREE_LAT
+        lon_radius = buffer_miles / (MILES_PER_DEGREE_LAT * cos_point)
+        row_lo = max(
+            0,
+            math.floor(((point.lat - lat_radius) - south) / cell_lat - 0.5) - 1,
+        )
+        row_hi = min(
+            rows - 1,
+            math.ceil(((point.lat + lat_radius) - south) / cell_lat - 0.5) + 1,
+        )
+        col_lo = max(
+            0,
+            math.floor(((point.lon - lon_radius) - west) / cell_lon - 0.5) - 1,
+        )
+        col_hi = min(
+            cols - 1,
+            math.ceil(((point.lon + lon_radius) - west) / cell_lon - 0.5) + 1,
+        )
+        for row in range(row_lo, row_hi + 1):
+            lat = south + (row + 0.5) * cell_lat
+            if not (-MAX_MERCATOR_LAT <= lat <= MAX_MERCATOR_LAT):
+                continue
+            for col in range(col_lo, col_hi + 1):
+                index = row * cols + col
+                if index in valid:
+                    continue
+                lon = west + (col + 0.5) * cell_lon
+                distance = haversine_miles(point, Coordinate(lat=lat, lon=lon))
+                if distance <= buffer_miles + CELL_TOLERANCE_MILES:
+                    valid.add(index)
+
+    cells = tuple(
+        CorridorCell(
+            row=row,
+            col=col,
+            coordinate=Coordinate(
+                lat=south + (row + 0.5) * cell_lat,
+                lon=west + (col + 0.5) * cell_lon,
+            ),
+        )
+        for row in range(rows)
+        for col in range(cols)
+        if row * cols + col in valid
+    )
+
+    return CorridorGrid(
+        west=west,
+        east=east,
+        south=south,
+        north=north,
+        rows=rows,
+        cols=cols,
+        buffer_miles=buffer_miles,
+        cells=cells,
+    )
+
+
+def _route_sample_points(
+    routes: tuple[RoutePath, ...],
+) -> tuple[Coordinate, ...]:
     points: list[Coordinate] = []
-    for _ in range(40):
-        points = _collect_points(routes, spacing)
-        if len(points) <= max_points:
-            return tuple(points)
-        spacing *= 1.35
-
-    return tuple(points[:max_points])
-
-
-def _collect_points(routes: tuple[RoutePath, ...], spacing_miles: float) -> list[Coordinate]:
-    collected: list[Coordinate] = []
     for route in routes:
         cumulative = cumulative_distances(route.coordinates)
-        for distance in _along_route_positions(cumulative[-1], spacing_miles):
-            base, tangent = _point_and_tangent(route.coordinates, cumulative, distance)
-            for offset in CORRIDOR_OFFSETS_MILES:
-                candidate = _offset_point(base, tangent, offset)
-                if candidate is None:
-                    continue
-                if _is_new_point(candidate, collected):
-                    collected.append(candidate)
+        total = cumulative[-1]
+        if total <= 0:
+            continue
+        positions = [0.0]
+        next_distance = ROUTE_SAMPLE_SPACING_MILES
+        while next_distance < total - 1e-9:
+            positions.append(next_distance)
+            next_distance += ROUTE_SAMPLE_SPACING_MILES
+        if total - positions[-1] > 1e-9:
+            positions.append(total)
+        for distance in positions:
+            points.append(point_at_distance(route.coordinates, cumulative, distance))
 
-    return collected
-
-
-def _along_route_positions(total_miles: float, spacing_miles: float) -> list[float]:
-    positions = [0.0]
-    next_distance = spacing_miles
-    while next_distance < total_miles - MIN_POSITION_EPSILON_MI:
-        positions.append(next_distance)
-        next_distance += spacing_miles
-    if total_miles - positions[-1] > MIN_POSITION_EPSILON_MI:
-        positions.append(total_miles)
-
-    return positions
-
-
-def _point_and_tangent(
-    coordinates: tuple[Coordinate, ...],
-    cumulative: list[float],
-    distance_mi: float,
-) -> tuple[Coordinate, tuple[float, float]]:
-    total = cumulative[-1]
-    if distance_mi <= 0:
-        segment_index = 0
-    elif distance_mi >= total:
-        segment_index = len(coordinates) - 2
-    else:
-        segment_index = min(
-            bisect.bisect_right(cumulative, distance_mi) - 1,
-            len(coordinates) - 2,
-        )
-
-    base = point_at_distance(coordinates, cumulative, distance_mi)
-    start = coordinates[segment_index]
-    end = coordinates[segment_index + 1]
-    mid_lat = math.radians((start.lat + end.lat) / 2)
-    east = (end.lon - start.lon) * MILES_PER_DEGREE_LAT * math.cos(mid_lat)
-    north = (end.lat - start.lat) * MILES_PER_DEGREE_LAT
-    length = math.hypot(east, north)
-    if length <= 0:
-        return base, (0.0, 1.0)
-
-    return base, (east / length, north / length)
-
-
-def _offset_point(
-    base: Coordinate, tangent: tuple[float, float], offset_miles: float
-) -> Coordinate | None:
-    if offset_miles == 0:
-        return base
-
-    tangent_east, tangent_north = tangent
-    perpendicular_east = -tangent_north
-    perpendicular_north = tangent_east
-    lat = base.lat + (perpendicular_north * offset_miles) / MILES_PER_DEGREE_LAT
-    cos_lat = math.cos(math.radians(base.lat))
-    if abs(cos_lat) < 1e-6 or not (-90.0 <= lat <= 90.0):
-        return None
-
-    lon = base.lon + (perpendicular_east * offset_miles / (MILES_PER_DEGREE_LAT * cos_lat))
-    wrapped_lon = ((lon + 180.0) % 360.0) - 180.0
-
-    return Coordinate(lat=lat, lon=wrapped_lon)
-
-
-def _is_new_point(candidate: Coordinate, existing: list[Coordinate]) -> bool:
-    for point in existing:
-        if haversine_miles(candidate, point) < DEDUPE_DISTANCE_MILES:
-            return False
-
-    return True
+    return tuple(points)

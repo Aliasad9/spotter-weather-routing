@@ -121,7 +121,7 @@ Django + Vite dev servers for day-to-day development.
 ## Operational notes
 
 - Server-side caching is not shared across function instances; the heatmap
-  corridor cap (250 points) and batched Open-Meteo requests keep quota use
+  corridor cap (250 grid cells) and batched Open-Meteo requests keep quota use
   bounded.
 - `timezonefinder` ships offline timezone polygons; no network lookup is
   needed for origin timezone resolution.

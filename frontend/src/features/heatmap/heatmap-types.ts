@@ -1,19 +1,20 @@
 import type { RiskScore } from "../../domain/risk";
-import type { CoordinatePoint } from "../planner/planner-types";
+import type { Corridor, GridSpec } from "../planner/planner-types";
 
-export interface HeatmapPoint {
-  lat: number;
-  lon: number;
+export interface HeatmapCell {
+  row: number;
+  col: number;
   risk: RiskScore[];
 }
 
 export interface HeatmapResult {
+  grid: GridSpec;
   hours: string[];
-  points: HeatmapPoint[];
+  cells: HeatmapCell[];
 }
 
 export interface HeatmapRequestPayload {
-  points: CoordinatePoint[];
+  corridor: Corridor;
   departure_utc: string;
   load_lb: number;
 }

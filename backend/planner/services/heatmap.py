@@ -1,13 +1,15 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 
-from planner.domain.assessment_types import HeatmapPoint, HeatmapResult
-from planner.domain.corridor import MAX_CORRIDOR_POINTS
+from planner.domain.assessment_types import (
+    CorridorGrid,
+    HeatmapCell,
+    HeatmapResult,
+)
+from planner.domain.corridor import MAX_CORRIDOR_CELLS
 from planner.domain.errors import InvalidTripInput, WeatherDataUnavailable
 from planner.domain.risk import assess_weather, validate_load_lb
-from planner.domain.route_types import Coordinate
 from planner.domain.weather import interpolate_reading
 from planner.providers.protocols import WeatherProvider
 from planner.services.departure import forecast_date_range
@@ -16,7 +18,7 @@ HEATMAP_MAX_HOUR = 48
 
 
 def build_heatmap(
-    points: Sequence[Coordinate],
+    grid: CorridorGrid,
     departure_utc: datetime,
     load_lb: float,
     *,
@@ -30,20 +32,20 @@ def build_heatmap(
         raise InvalidTripInput("Departure must be timezone-aware.")
     validate_load_lb(load_lb)
 
-    point_list = tuple(points)
-    if not point_list:
-        raise InvalidTripInput("At least one corridor point is required.")
-    if len(point_list) > MAX_CORRIDOR_POINTS:
-        raise InvalidTripInput(f"At most {MAX_CORRIDOR_POINTS} corridor points are allowed.")
+    if not grid.cells:
+        raise InvalidTripInput("Corridor grid has no cells.")
+    if len(grid.cells) > MAX_CORRIDOR_CELLS:
+        raise InvalidTripInput(f"At most {MAX_CORRIDOR_CELLS} corridor cells are allowed.")
 
     hours = tuple(departure_utc + timedelta(hours=offset) for offset in range(HEATMAP_MAX_HOUR + 1))
     start_date, end_date = forecast_date_range(departure_utc, hours[-1], now)
-    series_list = weather.hourly_forecast(point_list, start_date=start_date, end_date=end_date)
-    if len(series_list) != len(point_list):
+    coordinates = tuple(cell.coordinate for cell in grid.cells)
+    series_list = weather.hourly_forecast(coordinates, start_date=start_date, end_date=end_date)
+    if len(series_list) != len(coordinates):
         raise WeatherDataUnavailable("Weather service returned an unexpected number of forecasts.")
 
-    heatmap_points: list[HeatmapPoint] = []
-    for coordinate, series in zip(point_list, series_list, strict=True):
+    heatmap_cells: list[HeatmapCell] = []
+    for cell, series in zip(grid.cells, series_list, strict=True):
         levels: list[int] = []
         for at in hours:
             reading = interpolate_reading(series, at)
@@ -54,6 +56,12 @@ def build_heatmap(
                 load_lb=load_lb,
             )
             levels.append(int(assessment.overall))
-        heatmap_points.append(HeatmapPoint(coordinate=coordinate, risk_levels=tuple(levels)))
+        heatmap_cells.append(
+            HeatmapCell(
+                row=cell.row,
+                col=cell.col,
+                risk_levels=tuple(levels),
+            )
+        )
 
-    return HeatmapResult(hours=hours, points=tuple(heatmap_points))
+    return HeatmapResult(grid=grid, hours=hours, cells=tuple(heatmap_cells))

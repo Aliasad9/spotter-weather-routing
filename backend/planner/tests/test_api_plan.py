@@ -58,8 +58,21 @@ def test_plan_returns_full_response(client: Client, patched_providers) -> None:
     assert first_checkpoint["risk"]["overall"] == "low"
     assert first_checkpoint["risk"]["wind_adjusted"] == "low"
     assert body["routes"][0]["checkpoints"][-1]["eta_utc"] == "2026-12-30T03:00:00Z"
-    assert 0 < len(body["corridor_points"]) <= 250
-    assert set(body["corridor_points"][0]) == {"lat", "lon"}
+    corridor = body["corridor"]
+    grid = corridor["grid"]
+    assert set(grid) == {
+        "west",
+        "east",
+        "south",
+        "north",
+        "rows",
+        "cols",
+        "buffer_miles",
+    }
+    assert grid["rows"] > 0
+    assert grid["cols"] > 0
+    assert 0 < len(corridor["cells"]) <= 250
+    assert set(corridor["cells"][0]) == {"row", "col", "lat", "lon"}
 
 
 def test_plan_validation_errors_are_structured(client: Client, patched_providers) -> None:

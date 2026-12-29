@@ -1,7 +1,7 @@
 import type {
   Checkpoint,
   CheckpointRisk,
-  CoordinatePoint,
+  Corridor,
   DepartureInfo,
   GeoJsonLineString,
   IntervalMiles,
@@ -12,6 +12,7 @@ import type {
   TripPlan,
   WeatherValues,
 } from "../features/planner/planner-types";
+import { parseCorridor } from "./parse-corridor";
 import {
   ResponseShapeError,
   asArray,
@@ -30,9 +31,7 @@ export function parseTripPlan(value: unknown): TripPlan {
   const routes = asArray(root.routes, "routes").map((item, index) =>
     parseRoute(item, `routes[${index}]`),
   );
-  const corridorPoints = asArray(root.corridor_points, "corridor_points").map(
-    (item, index) => parseCoordinatePoint(item, `corridor_points[${index}]`),
-  );
+  const corridor: Corridor = parseCorridor(root.corridor, "corridor");
 
   return {
     origin: parsePlace(root.origin, "origin"),
@@ -42,7 +41,7 @@ export function parseTripPlan(value: unknown): TripPlan {
     interval_mi: parseInterval(root.interval_mi),
     routes,
     recommendation: parseRecommendation(recommendation),
-    corridor_points: corridorPoints,
+    corridor,
   };
 }
 
@@ -50,14 +49,6 @@ function parsePlace(value: unknown, field: string): Place {
   const record = asRecord(value, field);
   return {
     label: asString(record.label, `${field}.label`),
-    lat: asNumber(record.lat, `${field}.lat`),
-    lon: asNumber(record.lon, `${field}.lon`),
-  };
-}
-
-function parseCoordinatePoint(value: unknown, field: string): CoordinatePoint {
-  const record = asRecord(value, field);
-  return {
     lat: asNumber(record.lat, `${field}.lat`),
     lon: asNumber(record.lon, `${field}.lon`),
   };

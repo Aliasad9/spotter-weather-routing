@@ -47,6 +47,14 @@ export function asNumber(value: unknown, field: string): number {
   return value;
 }
 
+export function asInteger(value: unknown, field: string): number {
+  const number = asNumber(value, field);
+  if (!Number.isInteger(number)) {
+    throw new ResponseShapeError(`${field} must be an integer.`);
+  }
+  return number;
+}
+
 export function asBoolean(value: unknown, field: string): boolean {
   if (typeof value !== "boolean") {
     throw new ResponseShapeError(`${field} must be a boolean.`);
