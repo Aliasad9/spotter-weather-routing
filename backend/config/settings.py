@@ -66,6 +66,8 @@ ORS_TIMEOUT_SECONDS = float(os.environ.get("ORS_TIMEOUT_SECONDS", "25"))
 OPEN_METEO_BASE_URL = os.environ.get("OPEN_METEO_BASE_URL", "https://api.open-meteo.com")
 OPEN_METEO_TIMEOUT_SECONDS = float(os.environ.get("OPEN_METEO_TIMEOUT_SECONDS", "20"))
 WEATHER_PROVIDER = os.environ.get("WEATHER_PROVIDER", "live").strip().lower()
+if WEATHER_PROVIDER not in {"live", "demo"}:
+    raise ImproperlyConfigured("WEATHER_PROVIDER must be 'live' or 'demo'.")
 ROUTING_CACHE_SECONDS = int(os.environ.get("ROUTING_CACHE_SECONDS", "21600"))
 WEATHER_CACHE_SECONDS = int(os.environ.get("WEATHER_CACHE_SECONDS", "1800"))
 

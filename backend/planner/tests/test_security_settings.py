@@ -43,3 +43,24 @@ def test_debug_is_rejected_in_vercel_production() -> None:
 
     assert result.returncode != 0
     assert "DJANGO_DEBUG must be disabled in production." in result.stderr
+
+
+def test_unknown_weather_provider_is_rejected() -> None:
+    env = {
+        **os.environ,
+        "DJANGO_DEBUG": "1",
+        "WEATHER_PROVIDER": "lvie",
+        "PYTHONPATH": str(BACKEND_DIR),
+    }
+    env.pop("VERCEL_ENV", None)
+
+    result = subprocess.run(
+        [sys.executable, "-c", "import config.settings"],
+        cwd=BACKEND_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode != 0
+    assert "WEATHER_PROVIDER must be 'live' or 'demo'." in result.stderr

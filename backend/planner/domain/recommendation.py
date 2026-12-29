@@ -97,7 +97,7 @@ def _build_reasons(top: RoutePlan, others: tuple[RoutePlan, ...]) -> tuple[str, 
     if all(summary.duration_min <= other.path.duration_min + 1e-9 for other in others):
         reasons.append(f"Shortest travel time: {format_duration(summary.duration_min)}")
 
-    return tuple(reasons) or (f"Lowest risk score: {summary.avg_risk:.2f}",)
+    return tuple(reasons)
 
 
 def _leads(value: float, others: Iterable[float], digits: int) -> bool:

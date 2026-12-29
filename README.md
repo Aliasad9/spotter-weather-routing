@@ -76,7 +76,7 @@ for upstream quotas, our caching/retry behaviour, API throttles, and the exact
 ## Checks
 
 ```bash
-# Backend: 155 tests
+# Backend: 158 tests
 .venv/bin/ruff check .
 .venv/bin/ruff format --check .
 .venv/bin/python -m pytest
@@ -156,9 +156,10 @@ spotter-weather-routing/
 - Server-side caches and throttles use per-instance LocMem; repeated plans on
   cold serverless instances may re-fetch Open-Meteo. A shared Redis/KV cache
   and edge rate limiting would make both global.
-- ORS alternative-route candidates are generated in parallel; if a candidate
-  fails or is rate-limited it is skipped, so fewer than three options may be
-  returned rather than failing the whole plan once the direct route succeeds.
+- ORS alternative-route candidates are generated in parallel. Expected
+  “no route” responses (400/404) skip a candidate, so fewer than three options
+  may exist; provider failures (429, timeouts, 5xx, auth) propagate as explicit
+  errors rather than silently returning partial results.
 - The heatmap raster interpolates numeric risk scores between corridor grid
   cells for a continuous visual gradient; rule evaluation and ranking still
   use the exact discrete checkpoint values.

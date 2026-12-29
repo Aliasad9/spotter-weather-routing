@@ -114,9 +114,9 @@ See [API reference](api.md) for endpoints, payloads, and error statuses.
 - API keys stay server-side (`ORS_API_KEY` read from env). The frontend never
   sees provider credentials.
 - Provider timeouts, connect errors, 401/403, 429, 5xx, and 400/404 are mapped
-  to explicit user-safe errors. Alternative-route candidates that fail after
-  the direct route succeeds are skipped, so fewer than three routes may be
-  returned. See [Rate limits and weather providers](rate-limits-and-providers.md).
+  to explicit user-safe errors. Expected 400/404 “no route” responses skip an
+  optional candidate; provider failures on any candidate propagate instead of
+  returning partial success. See [Rate limits and weather providers](rate-limits-and-providers.md).
 - Live weather and route results are cached in LocMem with TTLs; per-IP API
   throttles protect the public endpoints.
 - Production startup fails if `DJANGO_DEBUG=1` under `VERCEL_ENV=production`.

@@ -59,7 +59,12 @@ class CachedWeatherProvider:
             for index, series in zip(missing, fresh, strict=True):
                 self._cache.set(keys[index], series, self._ttl)
                 cached[index] = series
-        return [series for series in cached if series is not None]
+        result: list[WeatherSeries] = []
+        for series in cached:
+            if series is None:
+                raise ProviderResponseError("Weather cache failed to populate a series.")
+            result.append(series)
+        return result
 
 
 class CachedRoutingProvider:

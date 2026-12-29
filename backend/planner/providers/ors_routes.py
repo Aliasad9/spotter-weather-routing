@@ -7,7 +7,7 @@ from typing import Any
 from planner.domain.alternatives import detour_waypoints
 from planner.domain.errors import RouteNotFound
 from planner.domain.route_types import Coordinate, RoutePath
-from planner.providers.errors import ProviderError, ProviderResponseError
+from planner.providers.errors import ProviderResponseError
 
 RouteFn = Callable[..., RoutePath]
 SnapFn = Callable[[Coordinate], Coordinate | None]
@@ -159,7 +159,7 @@ def _is_distinct(candidate: RoutePath, existing: Sequence[RoutePath]) -> bool:
 def _optional_future(future: Future[Any]) -> Any | None:
     try:
         return future.result()
-    except (ProviderError, RouteNotFound):
+    except RouteNotFound:
         return None
 
 
@@ -177,5 +177,5 @@ def _optional_route_call(
 ) -> RoutePath | None:
     try:
         return route(waypoints, options=options, preference=preference)
-    except (ProviderError, RouteNotFound):
+    except RouteNotFound:
         return None

@@ -5,7 +5,11 @@ import httpx
 import pytest
 from planner.domain.errors import RouteNotFound
 from planner.domain.route_types import Coordinate
-from planner.providers.errors import ProviderResponseError
+from planner.providers.errors import (
+    ProviderRateLimited,
+    ProviderResponseError,
+    ProviderUnavailable,
+)
 from planner.providers.ors import OrsClient
 
 ORIGIN = Coordinate(lat=39.74, lon=-104.99)
@@ -126,4 +130,23 @@ def test_malformed_direct_route_raises_response_error() -> None:
         return httpx.Response(200, json={"features": [{"properties": {}}]})
 
     with pytest.raises(ProviderResponseError):
+        make_client(handler).directions(ORIGIN, DESTINATION)
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [(429, ProviderRateLimited), (503, ProviderUnavailable)],
+)
+def test_alternative_provider_failure_propagates(status: int, expected: type[Exception]) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == SNAP_PATH:
+            return httpx.Response(200, json={"locations": [None]})
+        body = json.loads(request.content)
+        options = body.get("options") or {}
+        avoid = options.get("avoid_features") or []
+        if "highways" in avoid:
+            return httpx.Response(status, json={"error": "failure"})
+        return httpx.Response(200, json={"features": [route_feature(100.0, 120.0)]})
+
+    with pytest.raises(expected):
         make_client(handler).directions(ORIGIN, DESTINATION)
