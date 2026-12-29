@@ -16,10 +16,18 @@ interface ConditionCellProps {
   note?: string;
 }
 
-function RiskDot({ level, label }: { level: RiskLevel; label?: string }) {
+function RiskDot({
+  level,
+  label,
+  small = false,
+}: {
+  level: RiskLevel;
+  label?: string;
+  small?: boolean;
+}) {
   const meta = RISK_META[level];
-  const className =
-    "inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-slate-900/10";
+  const size = small ? "h-2 w-2" : "h-2.5 w-2.5";
+  const className = `inline-block ${size} shrink-0 rounded-full ring-1 ring-slate-900/10`;
 
   if (!label) {
     return (
@@ -71,7 +79,7 @@ function RiskKey() {
       <span className="font-semibold text-slate-700">Risk key</span>
       {RISK_LEVELS.map((level) => (
         <span key={level} className="inline-flex items-center gap-1.5">
-          <RiskDot level={level} />
+          <RiskDot level={level} small />
           {RISK_META[level].label}
         </span>
       ))}
