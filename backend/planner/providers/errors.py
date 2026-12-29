@@ -7,11 +7,24 @@ class ProviderNotConfigured(ProviderError):
 
 
 class ProviderRateLimited(ProviderError):
-    pass
+    def __init__(
+        self,
+        message: str = "Upstream rate limit reached.",
+        *,
+        service: str | None = None,
+        retry_after_seconds: int | None = None,
+        reason: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.service = service
+        self.retry_after_seconds = retry_after_seconds
+        self.reason = reason
 
 
 class ProviderUnavailable(ProviderError):
-    pass
+    def __init__(self, message: str, *, service: str | None = None) -> None:
+        super().__init__(message)
+        self.service = service
 
 
 class ProviderResponseError(ProviderError):

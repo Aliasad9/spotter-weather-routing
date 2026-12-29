@@ -57,6 +57,7 @@ class OrsClient:
                 "GET",
                 GEOCODE_PATH,
                 params={"text": text, "size": str(limit)},
+                service="routing",
             )
 
         if not isinstance(payload, dict) or not isinstance(payload.get("features"), list):
@@ -97,6 +98,7 @@ class OrsClient:
                     "POST",
                     DIRECTIONS_PATH,
                     json_body=body,
+                    service="routing",
                 )
             except ProviderResponseError as exc:
                 if exc.status_code in (400, 404):
@@ -117,6 +119,7 @@ class OrsClient:
                     "POST",
                     SNAP_PATH,
                     json_body=body,
+                    service="routing",
                 )
             except ProviderResponseError as exc:
                 if exc.status_code in (400, 404):

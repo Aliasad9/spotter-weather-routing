@@ -25,10 +25,16 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
             status.HTTP_503_SERVICE_UNAVAILABLE,
         )
     if isinstance(exc, ProviderRateLimited):
+        details: dict[str, Any] = {}
+        if exc.service:
+            details["service"] = exc.service
+        if exc.retry_after_seconds is not None:
+            details["retry_after_seconds"] = exc.retry_after_seconds
         return _error_response(
             "provider_rate_limited",
-            "A routing or weather service is rate-limited. Try again shortly.",
+            _rate_limit_message(exc),
             status.HTTP_503_SERVICE_UNAVAILABLE,
+            details=details,
         )
     if isinstance(exc, ProviderUnavailable):
         return _error_response(
@@ -59,11 +65,41 @@ def _domain_error_response(exc: DomainError) -> Response:
     return _error_response(exc.code, str(exc), status.HTTP_400_BAD_REQUEST)
 
 
-def _error_response(code: str, message: str, status_code: int) -> Response:
-    return Response(
-        {"error": {"code": code, "message": message}},
-        status=status_code,
-    )
+def _rate_limit_message(exc: ProviderRateLimited) -> str:
+    if exc.service == "weather":
+        reason = (exc.reason or "").lower()
+        if "daily" in reason and "limit" in reason:
+            wait = _format_wait(exc.retry_after_seconds)
+            return f"Weather service daily limit reached. Try again {wait}."
+        return "Weather service is rate-limited. Try again shortly."
+    if exc.service == "routing":
+        return "Routing service is rate-limited. Try again shortly."
+    return "A routing or weather service is rate-limited. Try again shortly."
+
+
+def _format_wait(seconds: int | None) -> str:
+    if seconds is None or seconds <= 0:
+        return "shortly"
+    if seconds < 60:
+        return f"in {seconds} seconds"
+    if seconds < 3600:
+        minutes = round(seconds / 60)
+        return f"in about {minutes} minute{'s' if minutes != 1 else ''}"
+    hours = round(seconds / 3600)
+    return f"in about {hours} hour{'s' if hours != 1 else ''}"
+
+
+def _error_response(
+    code: str,
+    message: str,
+    status_code: int,
+    *,
+    details: dict[str, Any] | None = None,
+) -> Response:
+    error: dict[str, Any] = {"code": code, "message": message}
+    if details:
+        error.update(details)
+    return Response({"error": error}, status=status_code)
 
 
 def _normalize_drf_response(response: Response) -> Response:

@@ -37,7 +37,10 @@ Vite frontend, so the browser only makes same-origin requests (no CORS).
   - `ors_routes.py` — parallel candidate-route generation and distinctness
     filtering for up to three options.
   - `open_meteo.py` — batched POST `/v1/forecast` in mph and inches, UTC.
-  - `http.py` — timeout/status mapping to expected provider errors.
+  - `demo_weather.py` — deterministic local forecasts when `WEATHER_PROVIDER=demo`.
+  - `caching.py` — per-coordinate weather cache and route/geocode cache.
+  - `http.py` — timeout/status mapping, bounded retry for transient errors,
+    and rate-limit metadata (`Retry-After`, service, reason).
 - `planner/services/` — orchestration.
   - `departure.py` — origin timezone lookup, departure validation, forecast
     date window checks.

@@ -50,6 +50,14 @@ pnpm --filter @spotter/web dev
 
 Open http://127.0.0.1:5173. Vite proxies `/api/*` to Django on port 8000.
 
+**Demo weather mode:** if Open-Meteo is rate-limited or you are offline, set
+`WEATHER_PROVIDER=demo` in `.env` and restart the backend. Demo mode generates
+deterministic hourly wind, rain, and snowfall for any route and date locally;
+routing still uses OpenRouteService. The default is `live` (Open-Meteo). Live
+weather and routing responses are briefly cached in memory, and transient
+provider errors are retried once with short backoff; rate-limit errors report
+which service and how long to wait.
+
 ## Checks
 
 ```bash

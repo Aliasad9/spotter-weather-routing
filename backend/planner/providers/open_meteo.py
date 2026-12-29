@@ -72,7 +72,7 @@ class OpenMeteoClient:
             headers={"User-Agent": "spotter-weather-routing/1.0"},
             transport=self._transport,
         ) as client:
-            response = request_json(client, "POST", "/v1/forecast", data=payload)
+            response = request_json(client, "POST", "/v1/forecast", data=payload, service="weather")
 
         if isinstance(response, dict):
             return [response]
