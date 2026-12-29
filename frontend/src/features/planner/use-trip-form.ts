@@ -134,8 +134,8 @@ export function useTripForm({
 
   function applyExample() {
     setDraft({
-      origin: { ...EXAMPLE_ORIGIN, timezone: null },
-      destination: { ...EXAMPLE_DESTINATION, timezone: null },
+      origin: EXAMPLE_ORIGIN,
+      destination: EXAMPLE_DESTINATION,
       departureLocal: "",
       loadLb: "42000",
       intervalMiles: 25,

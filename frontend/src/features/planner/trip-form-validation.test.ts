@@ -58,8 +58,16 @@ describe("validateDraft", () => {
 
     expect(result.errors).toEqual({});
     expect(result.payload).toEqual({
-      origin: EXAMPLE_ORIGIN,
-      destination: EXAMPLE_DESTINATION,
+      origin: {
+        label: EXAMPLE_ORIGIN.label,
+        lat: EXAMPLE_ORIGIN.lat,
+        lon: EXAMPLE_ORIGIN.lon,
+      },
+      destination: {
+        label: EXAMPLE_DESTINATION.label,
+        lat: EXAMPLE_DESTINATION.lat,
+        lon: EXAMPLE_DESTINATION.lon,
+      },
       departure_local: "2026-12-29T09:30",
       load_lb: 42_000.5,
       interval_mi: 50,

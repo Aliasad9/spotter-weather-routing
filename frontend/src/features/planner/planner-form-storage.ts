@@ -1,4 +1,5 @@
 import type { IntervalMiles, Place } from "./planner-types";
+import { EXAMPLE_DESTINATION, EXAMPLE_ORIGIN } from "./sample-trip";
 
 export interface FormDraft {
   origin: Place | null;
@@ -55,12 +56,22 @@ function parseDraft(value: unknown): FormDraft {
   const intervalMiles = parseInterval(record.intervalMiles);
 
   return {
-    origin: parsePlace(record.origin),
-    destination: parsePlace(record.destination),
+    origin: backfillExampleTimeZone(parsePlace(record.origin)),
+    destination: backfillExampleTimeZone(parsePlace(record.destination)),
     departureLocal,
     loadLb,
     intervalMiles,
   };
+}
+
+function backfillExampleTimeZone(place: Place | null): Place | null {
+  if (!place || place.timezone) {
+    return place;
+  }
+  const example = [EXAMPLE_ORIGIN, EXAMPLE_DESTINATION].find(
+    (item) => item.lat === place.lat && item.lon === place.lon && item.timezone,
+  );
+  return example ? { ...place, timezone: example.timezone } : place;
 }
 
 function parsePlace(value: unknown): Place | null {
