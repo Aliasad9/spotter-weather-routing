@@ -100,9 +100,11 @@ spotter/
 
 - **MapLibre GL JS + OpenFreeMap** instead of Mapbox: no token/billing risk,
   same WebGL layer API, free vector basemap. Routing stays on ORS `driving-hgv`.
-- **OpenRouteService** supplies geocoding and truck routing with
-  `alternative_routes.target_count = 3`. If fewer alternatives exist, available
-  routes are shown with a notice; duplicates are never fabricated.
+- **OpenRouteService** (HeiGIT API at `api.heigit.org`) supplies geocoding
+  and `driving-hgv` routing. Because the public API caps the native
+  alternatives algorithm at ~100 km, longer trips build three options from a
+  direct route plus snapped midpoint detours and avoid-highway/toll variants;
+  only distinct valid routes are kept and duplicates are never fabricated.
 - **Open-Meteo** supplies hourly forecasts (sustained 10 m wind, liquid rain,
   snowfall) without an API key, using batched multi-location requests.
 - **Time:** departure is interpreted in the origin's timezone (resolved from

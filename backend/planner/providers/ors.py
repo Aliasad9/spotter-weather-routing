@@ -1,21 +1,25 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from typing import Any
 
 import httpx
 
 from planner.domain.errors import RouteNotFound
 from planner.domain.route_types import Coordinate, RoutePath
-from planner.providers.errors import (
-    ProviderNotConfigured,
-    ProviderResponseError,
-)
+from planner.providers.errors import ProviderNotConfigured, ProviderResponseError
 from planner.providers.http import request_json
+from planner.providers.ors_routes import (
+    build_route_options,
+    parse_route_response,
+    parse_snap_location,
+)
 
-METERS_PER_MILE = 1609.344
-SECONDS_PER_MINUTE = 60.0
-MAX_ALTERNATIVES = 3
+GEOCODE_PATH = "/pelias/v1/autocomplete"
+DIRECTIONS_PATH = "/openrouteservice/v2/directions/driving-hgv/geojson"
+SNAP_PATH = "/openrouteservice/v2/snap/driving-hgv"
+SNAP_RADIUS_METERS = 50_000
 
 
 @dataclass(frozen=True)
@@ -51,7 +55,7 @@ class OrsClient:
             payload = request_json(
                 client,
                 "GET",
-                "/geocode/autocomplete",
+                GEOCODE_PATH,
                 params={"text": text, "size": str(limit)},
             )
 
@@ -68,43 +72,70 @@ class OrsClient:
 
         return candidates
 
-    def directions(self, origin: Coordinate, destination: Coordinate) -> list[RoutePath]:
-        payload = {
-            "coordinates": [
-                [origin.lon, origin.lat],
-                [destination.lon, destination.lat],
-            ],
-            "alternative_routes": {
-                "target_count": MAX_ALTERNATIVES,
-                "share_factor": 0.6,
-                "weight_factor": 1.4,
-            },
+    def route(
+        self,
+        waypoints: Sequence[Coordinate],
+        *,
+        options: dict[str, object] | None = None,
+        preference: str | None = None,
+    ) -> RoutePath:
+        if len(waypoints) < 2:
+            raise ValueError("A route requires at least two waypoints.")
+        body: dict[str, Any] = {
+            "coordinates": [[point.lon, point.lat] for point in waypoints],
             "instructions": False,
         }
+        if options is not None:
+            body["options"] = options
+        if preference is not None:
+            body["preference"] = preference
+
         with self._client() as client:
             try:
                 response = request_json(
                     client,
                     "POST",
-                    "/v2/directions/driving-hgv/geojson",
-                    json_body=payload,
+                    DIRECTIONS_PATH,
+                    json_body=body,
                 )
             except ProviderResponseError as exc:
                 if exc.status_code in (400, 404):
                     raise RouteNotFound("No truck route found between these locations.") from exc
                 raise
 
-        if not isinstance(response, dict):
-            raise ProviderResponseError("Router returned an unexpected response.")
-        features = response.get("features")
-        if not isinstance(features, list) or not features:
-            raise RouteNotFound("No truck route found between these locations.")
+        return parse_route_response(response, index=1)
 
-        routes: list[RoutePath] = []
-        for index, feature in enumerate(features[:MAX_ALTERNATIVES], start=1):
-            routes.append(_parse_route_feature(feature, index))
+    def snap(self, coordinate: Coordinate) -> Coordinate | None:
+        body = {
+            "locations": [[coordinate.lon, coordinate.lat]],
+            "radius": SNAP_RADIUS_METERS,
+        }
+        with self._client() as client:
+            try:
+                payload = request_json(
+                    client,
+                    "POST",
+                    SNAP_PATH,
+                    json_body=body,
+                )
+            except ProviderResponseError as exc:
+                if exc.status_code in (400, 404):
+                    return None
+                raise
 
-        return routes
+        return parse_snap_location(payload)
+
+    def directions(self, origin: Coordinate, destination: Coordinate) -> list[RoutePath]:
+        options = build_route_options(
+            origin,
+            destination,
+            route=self.route,
+            snap=self.snap,
+        )
+        return [
+            replace(route, route_id=f"route-{index}")
+            for index, route in enumerate(options, start=1)
+        ]
 
     def _client(self) -> httpx.Client:
         return httpx.Client(
@@ -145,34 +176,3 @@ def _parse_geocode_feature(feature: Any) -> GeocodeCandidate | None:
         lon=lon,
         layer=str(layer) if layer is not None else "",
     )
-
-
-def _parse_route_feature(feature: Any, index: int) -> RoutePath:
-    if not isinstance(feature, dict):
-        raise ProviderResponseError("Router feature is malformed.")
-    properties = feature.get("properties")
-    geometry = feature.get("geometry")
-    if not isinstance(properties, dict) or not isinstance(geometry, dict):
-        raise ProviderResponseError("Router route is missing summary or geometry.")
-    summary = properties.get("summary")
-    coordinates = geometry.get("coordinates")
-    if not isinstance(summary, dict) or not isinstance(coordinates, list):
-        raise ProviderResponseError("Router route shape is invalid.")
-    try:
-        distance_m = float(summary["distance"])
-        duration_s = float(summary["duration"])
-        parsed_coordinates = tuple(
-            Coordinate(lat=float(point[1]), lon=float(point[0])) for point in coordinates
-        )
-    except (KeyError, TypeError, ValueError, IndexError) as exc:
-        raise ProviderResponseError("Router route numbers are invalid.") from exc
-
-    try:
-        return RoutePath(
-            route_id=f"route-{index}",
-            coordinates=parsed_coordinates,
-            distance_mi=distance_m / METERS_PER_MILE,
-            duration_min=duration_s / SECONDS_PER_MINUTE,
-        )
-    except ValueError as exc:
-        raise ProviderResponseError("Router route values are invalid.") from exc

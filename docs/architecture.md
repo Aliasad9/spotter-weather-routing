@@ -29,7 +29,11 @@ Vite frontend, so the browser only makes same-origin requests (no CORS).
   - `corridor.py` — buffered corridor sample points with dedupe/size cap.
   - `assessment_types.py`, `route_types.py`, `errors.py` — typed contracts.
 - `planner/providers/` — isolated HTTP clients and error taxonomy.
-  - `ors.py` — `/geocode/autocomplete`, `/v2/directions/driving-hgv/geojson`.
+  - `ors.py` — HeiGIT API: `/pelias/v1/autocomplete`,
+    `/openrouteservice/v2/directions/driving-hgv/geojson`, and
+    `/openrouteservice/v2/snap/driving-hgv`.
+  - `ors_routes.py` — parallel candidate-route generation and distinctness
+    filtering for up to three options.
   - `open_meteo.py` — batched POST `/v1/forecast` in mph and inches, UTC.
   - `http.py` — timeout/status mapping to expected provider errors.
 - `planner/services/` — orchestration.

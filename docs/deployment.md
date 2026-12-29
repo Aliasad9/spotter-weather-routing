@@ -48,6 +48,7 @@ Set these in the Vercel project (or with `vercel env add`):
 |---|---|
 | `ORS_API_KEY` | OpenRouteService API key (server-side only) |
 | `DJANGO_SECRET_KEY` | Long random string; required when debug is off |
+| `ORS_BASE_URL` | Optional; defaults to `https://api.heigit.org` (the current ORS host) |
 | `DJANGO_DEBUG` | `0` or omit |
 | `DJANGO_ALLOWED_HOSTS` | Optional; defaults to `localhost,127.0.0.1,.vercel.app` |
 
@@ -99,7 +100,12 @@ Django + Vite dev servers for day-to-day development.
 - **404 on `/api/health`**: verify top-level `rewrites` exist and `/api/*`
   precedes the catch-all. Services are private without rewrites.
 - **503 `provider_not_configured`**: `ORS_API_KEY` missing or rejected on the
-  backend service; update env and redeploy.
+  backend service; update env and redeploy. The old
+  `api.openrouteservice.org` host was retired in November 2026; the default
+  `ORS_BASE_URL` now points at `https://api.heigit.org`.
+- **Routing takes 3–6 seconds**: long-trip alternatives use parallel ORS
+  candidate calls (direct, avoid-highways, snaps, detours); the backend
+  function allows up to 60 seconds.
 - **Frontend build cannot find pnpm workspace**: Vercel Services install from
   the service root; keep `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and root
   `package.json` committed. If install resolution fails, set the frontend

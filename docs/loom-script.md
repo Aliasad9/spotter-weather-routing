@@ -57,7 +57,7 @@ live hosted URL open in a fresh window.
   `api/` DRF validation and consistent error envelope.
 - Frontend: typed runtime response parsers, abortable requests, MapLibre
   layers/data builders, DOM-built popups, persisted form draft.
-- Tests: 131 backend tests plus 26 frontend tests; show CI workflow and
+- Tests: 134 backend tests plus 26 frontend tests; show CI workflow and
   `ruff`/`oxlint`/`tsc` briefly.
 - Mention Vercel Services config: one domain, `/api/*` → Django, rest → Vite.
 

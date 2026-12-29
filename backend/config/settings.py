@@ -50,7 +50,7 @@ REST_FRAMEWORK = {
 }
 
 ORS_API_KEY = os.environ.get("ORS_API_KEY", "")
-ORS_BASE_URL = os.environ.get("ORS_BASE_URL", "https://api.openrouteservice.org")
+ORS_BASE_URL = os.environ.get("ORS_BASE_URL", "https://api.heigit.org")
 ORS_TIMEOUT_SECONDS = float(os.environ.get("ORS_TIMEOUT_SECONDS", "25"))
 OPEN_METEO_BASE_URL = os.environ.get("OPEN_METEO_BASE_URL", "https://api.open-meteo.com")
 OPEN_METEO_TIMEOUT_SECONDS = float(os.environ.get("OPEN_METEO_TIMEOUT_SECONDS", "20"))

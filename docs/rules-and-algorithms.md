@@ -106,10 +106,27 @@ to avoid floating-point noise breaking ties.
 - All server math uses timezone-aware UTC timestamps; the UI formats ETAs,
   departures, and heatmap timestamps in the origin timezone.
 
-## Planned heuristic limits
+## Route option generation
 
-- ORS alternatives are requested with `target_count: 3`, `share_factor: 0.6`,
-  `weight_factor: 1.4`. ORS may return 1–2 alternatives for some OD pairs; the
-  response includes only what was returned and the UI shows the actual count.
-- "Shortest travel time" means ORS truck-profile duration; traffic-aware
-  routing and per-edge speed profiles are future work.
+OpenRouteService public API rejects its native alternative-routes algorithm
+for long trips (approximate route distance over 100 km), so options are built
+from independent `driving-hgv` route calls through the same router:
+
+1. **Direct** — fastest ORS truck route between origin and destination.
+2. **Avoid highways** — direct OD with `options.avoid_features = ["highways"]`.
+3. **Snapped midpoint detours** — two candidate points offset perpendicular to
+   the origin→destination midpoint by 12% of the great-circle distance (clamped
+   to 2–80 miles), one on each side. Each candidate is snapped to the HGV road
+   network via `/openrouteservice/v2/snap/driving-hgv` (50 km radius); valid
+   snapped points become via-waypoints for an origin→waypoint→destination route.
+
+Alternative candidates are filtered against the direct route and each other:
+two routes count as distinct only when both distance and duration differ by at
+least 0.5%. Faster distinct candidates are preferred (up to two). If fewer than
+two alternatives remain, fallbacks are tried in order: avoid tollways, avoid
+highways+tollways, and ORS `preference = "shortest"`. If ORS still cannot
+produce distinct alternatives, the response contains only the valid routes
+(usually 2–3) and the UI shows the actual count; routes are never fabricated.
+
+"Shortest travel time" means ORS truck-profile duration; traffic-aware routing
+and per-edge speed profiles are future work.
