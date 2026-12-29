@@ -181,10 +181,6 @@ export function RouteResults({
 
       <CheckpointEvidence route={selected} timeZone={plan.departure.timezone} />
 
-      <p className="px-1 text-xs leading-5 text-slate-600">
-        Choose an option column to highlight its route on the map. Checkpoint
-        evidence shows the exact weather and rules for the selected route.
-      </p>
     </section>
   );
 }

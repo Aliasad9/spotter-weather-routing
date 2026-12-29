@@ -30,22 +30,16 @@ export function Disclosure({
             </span>
           ) : null}
         </span>
-        <span className="flex shrink-0 items-center gap-2">
-          <span className="text-xs font-semibold text-slate-600 transition group-hover:text-slate-900">
-            <span className="group-open:hidden">Show</span>
-            <span className="hidden group-open:inline">Hide</span>
-          </span>
-          <span
+        <span
+          aria-hidden="true"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition group-hover:border-slate-300 group-hover:text-slate-900 group-open:rotate-180"
+        >
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            size={16}
+            className="h-4 w-4"
             aria-hidden="true"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition group-hover:border-slate-300 group-hover:text-slate-900 group-open:rotate-180"
-          >
-            <HugeiconsIcon
-              icon={ArrowDown01Icon}
-              size={16}
-              className="h-4 w-4"
-              aria-hidden="true"
-            />
-          </span>
+          />
         </span>
       </summary>
       <div className="border-t border-slate-100">{children}</div>
