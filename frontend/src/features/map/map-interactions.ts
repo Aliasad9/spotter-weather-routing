@@ -1,7 +1,9 @@
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import maplibregl, {
   type Map as MapLibreMap,
   type MapLayerMouseEvent,
 } from "maplibre-gl";
+import { createHugeIconElement } from "../../components/icon-dom";
 import type { TripPlan } from "../planner/planner-types";
 import { CHECKPOINTS_HIT_LAYER } from "./map-layers";
 import { createCheckpointPopupContent } from "./map-popup";
@@ -62,6 +64,7 @@ export function bindCheckpointPopups(map: MapLibreMap, plan: TripPlan): () => vo
       ?.querySelector<HTMLButtonElement>(".maplibregl-popup-close-button");
     if (closeButton) {
       closeButton.setAttribute("aria-label", "Close checkpoint details");
+      closeButton.replaceChildren(createHugeIconElement(Cancel01Icon, 16));
       closeButton.addEventListener("click", () => map.getCanvas().focus());
       closeButton.focus();
     }

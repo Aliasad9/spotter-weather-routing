@@ -1,3 +1,5 @@
+import { Route01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useMemo, useState } from "react";
 import { Spinner } from "../../components/spinner";
 import type { HeatmapResult } from "../heatmap/heatmap-types";
@@ -10,7 +12,6 @@ import { TripMap } from "./trip-map";
 interface MapPanelProps {
   plan: TripPlan | null;
   planStatus: PlanStatus;
-  planError: string | null;
   heatmap: HeatmapResult | null;
   heatmapStatus: HeatmapStatus;
   heatmapError: string | null;
@@ -32,7 +33,6 @@ function shouldStartCollapsed(): boolean {
 export function MapPanel({
   plan,
   planStatus,
-  planError,
   heatmap,
   heatmapStatus,
   heatmapError,
@@ -104,22 +104,16 @@ export function MapPanel({
         selectedHour={hour}
       />
 
-      {planStatus === "idle" ? (
+      {!plan && planStatus !== "loading" ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
           <div className="max-w-xs rounded-2xl border border-slate-200/80 bg-white/95 p-5 text-center shadow-xl shadow-slate-900/10 backdrop-blur">
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
-              <svg
-                viewBox="0 0 24 24"
+              <HugeiconsIcon
+                icon={Route01Icon}
+                size={20}
                 className="h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
                 aria-hidden="true"
-              >
-                <path d="M5 18c4-1 3-6 7-7s5 2 7-5" strokeLinecap="round" />
-                <circle cx="5" cy="18" r="2" fill="currentColor" stroke="none" />
-                <circle cx="19" cy="6" r="2" fill="currentColor" stroke="none" />
-              </svg>
+              />
             </div>
             <p className="mt-3 text-sm font-semibold text-slate-900">
               Compare routes at a glance
@@ -135,19 +129,12 @@ export function MapPanel({
       {planStatus === "loading" ? (
         <div
           role="status"
-          className="absolute left-4 top-4 flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3 py-2 text-xs font-medium text-slate-700 shadow-md backdrop-blur"
+          className="pointer-events-none absolute inset-x-3 bottom-4 z-10 flex justify-center"
         >
-          <Spinner className="h-3.5 w-3.5 text-teal-700" />
-          Finding routes and sampling weather…
-        </div>
-      ) : null}
-
-      {planStatus === "error" && planError ? (
-        <div className="pointer-events-none absolute left-4 top-4 max-w-xs rounded-2xl border border-red-200 bg-white/95 p-3.5 shadow-lg backdrop-blur">
-          <p className="text-xs font-semibold text-slate-900">No routes to show</p>
-          <p className="mt-1 text-xs leading-5 text-slate-600">
-            Adjust the trip and try again. Details are shown with the form.
-          </p>
+          <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3 py-2 text-xs font-medium text-slate-700 shadow-md backdrop-blur">
+            <Spinner className="h-3.5 w-3.5 text-teal-700" />
+            Finding routes and sampling weather…
+          </div>
         </div>
       ) : null}
 

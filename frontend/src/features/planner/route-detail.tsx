@@ -1,3 +1,5 @@
+import { Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { RiskLegend } from "../../components/risk-legend";
 import { routeDelta } from "./route-delta";
 import type { RoutePlan } from "./planner-types";
@@ -33,20 +35,12 @@ export function RouteDetail({
               key={reason}
               className="flex items-start gap-1.5 text-xs leading-5 text-slate-700"
             >
-              <svg
+              <HugeiconsIcon
+                icon={Tick02Icon}
+                size={14}
                 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
                 aria-hidden="true"
-              >
-                <path
-                  d="m5 12.5 4.5 4.5L19 7.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              />
               <span>{reason}</span>
             </li>
           ))}

@@ -122,6 +122,26 @@ describe("TripForm", () => {
     );
   });
 
+  it("places general errors above the fields", () => {
+    render(
+      <TripForm
+        planStatus="error"
+        planError={{
+          message: "A routing or weather service is rate-limited. Try again shortly.",
+          fields: null,
+        }}
+        onPlan={vi.fn()}
+      />,
+    );
+
+    const alert = screen.getByRole("alert");
+    const origin = screen.getByLabelText("Origin");
+    expect(alert.textContent).toContain("rate-limited");
+    expect(
+      alert.compareDocumentPosition(origin) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("keeps submit focusable while loading and offers cancel", () => {
     const onCancel = vi.fn();
     render(

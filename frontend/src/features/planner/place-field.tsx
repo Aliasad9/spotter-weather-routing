@@ -1,3 +1,5 @@
+import { Cancel01Icon, Location01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import type { Place } from "./planner-types";
 import { PlaceSuggestions } from "./place-suggestions";
 import { usePlaceCombobox } from "./use-place-combobox";
@@ -54,17 +56,12 @@ export function PlaceField({
         {label}
       </label>
       <div className="relative">
-        <svg
+        <HugeiconsIcon
+          icon={Location01Icon}
+          size={16}
           className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
           aria-hidden="true"
-        >
-          <path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21Z" />
-          <circle cx="12" cy="9.5" r="2.4" />
-        </svg>
+        />
         <input
           ref={inputRef}
           id={id}
@@ -96,16 +93,12 @@ export function PlaceField({
             aria-label={`Clear ${label.toLowerCase()}`}
             className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-r-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
           >
-            <svg
-              viewBox="0 0 24 24"
+            <HugeiconsIcon
+              icon={Cancel01Icon}
+              size={16}
               className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
               aria-hidden="true"
-            >
-              <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
-            </svg>
+            />
           </button>
         ) : null}
       </div>

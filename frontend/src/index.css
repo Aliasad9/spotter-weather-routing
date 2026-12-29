@@ -35,14 +35,16 @@ body {
 .spotter-popup .maplibregl-popup-close-button {
   top: 6px;
   right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 32px;
   height: 32px;
+  padding: 0;
   border: none;
   border-radius: 999px;
   background: rgb(241 245 249);
   color: rgb(71 85 105);
-  font-size: 20px;
-  line-height: 24px;
 }
 
 .spotter-popup .maplibregl-popup-close-button::before {

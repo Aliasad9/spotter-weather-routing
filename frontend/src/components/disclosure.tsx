@@ -1,3 +1,5 @@
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 
 interface DisclosureProps {
@@ -37,19 +39,12 @@ export function Disclosure({
             aria-hidden="true"
             className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition group-open:rotate-180 group-open:border-teal-300 group-open:bg-teal-50 group-open:text-teal-800"
           >
-            <svg
-              viewBox="0 0 24 24"
+            <HugeiconsIcon
+              icon={ArrowDown01Icon}
+              size={16}
               className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path
-                d="m6 9 6 6 6-6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+              aria-hidden="true"
+            />
           </span>
         </span>
       </summary>

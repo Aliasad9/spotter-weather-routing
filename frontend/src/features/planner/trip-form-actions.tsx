@@ -1,3 +1,5 @@
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Spinner } from "../../components/spinner";
 
 interface TripFormActionsProps {
@@ -30,20 +32,12 @@ export function TripFormActions({
         ) : (
           <>
             Plan route
-            <svg
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              size={16}
               className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
               aria-hidden="true"
-            >
-              <path
-                d="M5 12h14m-6-6 6 6-6 6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            />
           </>
         )}
       </button>

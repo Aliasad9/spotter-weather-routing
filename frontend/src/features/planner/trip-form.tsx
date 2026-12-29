@@ -59,6 +59,10 @@ export function TripForm({
       ) : null}
 
       <form onSubmit={form.submit} noValidate className="space-y-3.5">
+        {form.generalError ? (
+          <FormErrorBanner id="form-error-banner" message={form.generalError} />
+        ) : null}
+
         <div className="space-y-3">
           <PlaceField
             id="origin"
@@ -91,10 +95,6 @@ export function TripForm({
           onIntervalChange={(value) => form.update("intervalMiles", value)}
           onFieldBlur={form.blurField}
         />
-
-        {form.generalError ? (
-          <FormErrorBanner id="form-error-banner" message={form.generalError} />
-        ) : null}
 
         <TripFormActions
           isLoading={form.isLoading}

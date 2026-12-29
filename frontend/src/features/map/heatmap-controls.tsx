@@ -1,3 +1,9 @@
+import {
+  ArrowUp01Icon,
+  PauseIcon,
+  PlayIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import type { CSSProperties } from "react";
 import { RiskLegend } from "../../components/risk-legend";
 import { formatHeatmapTimestamp } from "../../domain/format";
@@ -98,16 +104,12 @@ export function HeatmapControls({
                 }
                 className={`${ICON_BUTTON} bg-teal-700 hover:bg-teal-800`}
               >
-                {isPlaying ? (
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-                    <rect x="6.5" y="5" width="3.5" height="14" rx="1" />
-                    <rect x="14" y="5" width="3.5" height="14" rx="1" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" className="ml-0.5 h-4 w-4" fill="currentColor" aria-hidden="true">
-                    <path d="M8 5.5v13l11-6.5-11-6.5Z" />
-                  </svg>
-                )}
+                <HugeiconsIcon
+                  icon={isPlaying ? PauseIcon : PlayIcon}
+                  size={16}
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
               </button>
             </>
           ) : null}
@@ -119,16 +121,12 @@ export function HeatmapControls({
             aria-label={collapsed ? "Show forecast controls" : "Hide forecast controls"}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
           >
-            <svg
-              viewBox="0 0 24 24"
+            <HugeiconsIcon
+              icon={ArrowUp01Icon}
+              size={16}
               className={`h-4 w-4 transition ${collapsed ? "rotate-180" : ""}`}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
               aria-hidden="true"
-            >
-              <path d="m6 15 6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            />
           </button>
         </div>
       </div>
