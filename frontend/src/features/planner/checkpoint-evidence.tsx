@@ -26,7 +26,7 @@ function RiskDot({
   small?: boolean;
 }) {
   const meta = RISK_META[level];
-  const size = small ? "h-2 w-2" : "h-2.5 w-2.5";
+  const size = small ? "h-2 w-2" : "h-1.5 w-1.5";
   const className = `inline-block ${size} shrink-0 rounded-full ring-1 ring-slate-900/10`;
 
   if (!label) {
