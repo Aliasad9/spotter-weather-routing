@@ -77,7 +77,9 @@ export function TripDetailsFields({
           className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2"
           onBlur={(event) => {
             const next = event.relatedTarget as Node | null;
-            if (!event.currentTarget.contains(next)) onFieldBlur?.("departureLocal");
+            if (!event.currentTarget.contains(next)) {
+              onFieldBlur?.("departureLocal");
+            }
           }}
         >
           <input

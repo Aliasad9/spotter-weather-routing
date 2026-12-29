@@ -9,6 +9,7 @@ import {
 } from "../../domain/format";
 import { usePrefersReducedMotion } from "../../domain/use-prefers-reduced-motion";
 import { CheckpointEvidence } from "./checkpoint-evidence";
+import { SECONDARY_BUTTON_BASE } from "./planner-button-styles";
 import type { TripPlan } from "./planner-types";
 import { RankingExplainer } from "./ranking-explainer";
 import { RouteComparison } from "./route-comparison";
@@ -131,7 +132,7 @@ export function RouteResults({
         <button
           type="button"
           onClick={onNewTrip}
-          className="h-11 shrink-0 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+          className={`${SECONDARY_BUTTON_BASE} px-3 text-xs`}
         >
           New trip
         </button>

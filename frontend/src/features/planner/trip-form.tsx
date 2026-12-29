@@ -1,6 +1,7 @@
 import { ExampleConfirmation } from "./example-confirmation";
 import { FormErrorBanner } from "./form-error-banner";
 import { PlaceField } from "./place-field";
+import { SECONDARY_BUTTON_BASE } from "./planner-button-styles";
 import type { FormDraft } from "./planner-form-storage";
 import type { PlanRequestPayload } from "./planner-types";
 import { TripDetailsFields } from "./trip-details-fields";
@@ -45,7 +46,7 @@ export function TripForm({
           type="button"
           onClick={form.requestExample}
           aria-disabled={form.isLoading || form.pendingExample}
-          className="h-11 shrink-0 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+          className={`${SECONDARY_BUTTON_BASE} px-4 text-xs aria-disabled:cursor-not-allowed aria-disabled:opacity-60`}
         >
           Try example
         </button>

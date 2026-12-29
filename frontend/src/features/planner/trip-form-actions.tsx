@@ -1,6 +1,7 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Spinner } from "../../components/spinner";
+import { SECONDARY_BUTTON_BASE } from "./planner-button-styles";
 
 interface TripFormActionsProps {
   isLoading: boolean;
@@ -8,8 +9,7 @@ interface TripFormActionsProps {
   onCancelEdit?: () => void;
 }
 
-const SECONDARY_BUTTON =
-  "h-11 shrink-0 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2";
+const SECONDARY_BUTTON = `${SECONDARY_BUTTON_BASE} px-4 text-sm`;
 
 export function TripFormActions({
   isLoading,

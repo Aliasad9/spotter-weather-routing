@@ -2,6 +2,7 @@ import {
   formatLoadPounds,
   formatTimeZoneShort,
 } from "../../domain/format";
+import { SECONDARY_BUTTON_BASE } from "./planner-button-styles";
 import type { FormDraft } from "./planner-form-storage";
 
 interface TripSummaryCardProps {
@@ -37,7 +38,7 @@ export function TripSummaryCard({ draft, onEdit }: TripSummaryCardProps) {
         <button
           type="button"
           onClick={onEdit}
-          className="h-11 shrink-0 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+          className={`${SECONDARY_BUTTON_BASE} px-4 text-xs`}
         >
           Edit trip
         </button>
