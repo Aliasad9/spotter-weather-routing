@@ -1,0 +1,12 @@
+{
+  "name": "spotter-weather-routing",
+  "private": true,
+  "packageManager": "pnpm@11.24.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @spotter/web dev",
+    "build:web": "pnpm --filter @spotter/web build",
+    "test:web": "pnpm --filter @spotter/web test",
+    "typecheck:web": "pnpm --filter @spotter/web typecheck",
+    "lint:web": "pnpm --filter @spotter/web lint"
+  }
+}
