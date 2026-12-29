@@ -107,5 +107,6 @@ def _validate_departure_window(departure_utc: datetime, now_utc: datetime) -> No
     latest = now_utc + timedelta(days=MAX_DEPARTURE_AHEAD_DAYS)
     if departure_utc > latest:
         raise DepartureOutOfRange(
-            f"Departure must be within the next {MAX_DEPARTURE_AHEAD_DAYS} days."
+            f"Departure must be within the next {MAX_DEPARTURE_AHEAD_DAYS} days "
+            "so the trip and 48-hour forecast stay inside the 16-day forecast window."
         )

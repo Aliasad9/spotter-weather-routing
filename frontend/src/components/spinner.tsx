@@ -6,7 +6,7 @@ interface SpinnerProps {
 export function Spinner({ className = "h-4 w-4", label }: SpinnerProps) {
   return (
     <svg
-      className={`animate-spin ${className}`}
+      className={`motion-safe:animate-spin ${className}`}
       viewBox="0 0 24 24"
       fill="none"
       role={label ? "status" : undefined}

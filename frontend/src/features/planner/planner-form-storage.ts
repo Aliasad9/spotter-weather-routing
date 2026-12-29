@@ -77,7 +77,11 @@ function parsePlace(value: unknown): Place | null {
   ) {
     return null;
   }
-  return { label: record.label, lat: record.lat, lon: record.lon };
+  const timezone =
+    typeof record.timezone === "string" || record.timezone === null
+      ? record.timezone
+      : null;
+  return { label: record.label, lat: record.lat, lon: record.lon, timezone };
 }
 
 function parseInterval(value: unknown): IntervalMiles {

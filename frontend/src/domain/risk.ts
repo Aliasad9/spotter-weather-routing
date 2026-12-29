@@ -12,41 +12,59 @@ export const RISK_LEVELS: readonly RiskLevel[] = [
 
 interface RiskMeta {
   label: string;
+  code: string;
   score: RiskScore;
   hex: string;
+  onHex: string;
   chipClass: string;
+  textClass: string;
 }
 
 export const RISK_META: Record<RiskLevel, RiskMeta> = {
   low: {
     label: "Low",
+    code: "L",
     score: 0,
-    hex: "#0f766e",
-    chipClass: "border-teal-200 bg-teal-50 text-teal-800",
+    hex: "#2563eb",
+    onHex: "#ffffff",
+    chipClass: "border-blue-200 bg-blue-50 text-blue-800",
+    textClass: "text-slate-700",
   },
   moderate: {
     label: "Moderate",
+    code: "M",
     score: 1,
-    hex: "#d97706",
-    chipClass: "border-amber-200 bg-amber-50 text-amber-800",
+    hex: "#f59e0b",
+    onHex: "#0f172a",
+    chipClass: "border-amber-200 bg-amber-50 text-amber-900",
+    textClass: "text-amber-800",
   },
   high: {
     label: "High",
+    code: "H",
     score: 2,
-    hex: "#ea580c",
-    chipClass: "border-orange-200 bg-orange-50 text-orange-800",
+    hex: "#c2410c",
+    onHex: "#ffffff",
+    chipClass: "border-orange-200 bg-orange-50 text-orange-900",
+    textClass: "text-orange-800",
   },
   severe: {
     label: "Severe",
+    code: "S",
     score: 3,
-    hex: "#dc2626",
-    chipClass: "border-red-200 bg-red-50 text-red-800",
+    hex: "#991b1b",
+    onHex: "#ffffff",
+    chipClass: "border-red-200 bg-red-50 text-red-900",
+    textClass: "text-red-800",
   },
   no_travel: {
     label: "No Travel",
+    code: "X",
     score: 4,
-    hex: "#581c87",
-    chipClass: "border-purple-200 bg-purple-50 text-purple-900",
+    hex: "#3b0764",
+    onHex: "#ffffff",
+    chipClass: "border-purple-200 bg-purple-50 text-purple-950",
+    textClass: "text-purple-950",
   },
 };
 

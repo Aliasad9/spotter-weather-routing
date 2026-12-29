@@ -1,6 +1,7 @@
 import maplibregl, { type Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
+import { usePrefersReducedMotion } from "../../domain/use-prefers-reduced-motion";
 import type { HeatmapResult } from "../heatmap/heatmap-types";
 import type { TripPlan } from "../planner/planner-types";
 import { createHeatmapRaster, type HeatmapRaster } from "./heatmap-raster";
@@ -37,6 +38,7 @@ export function TripMap({
   const rasterRef = useRef<HeatmapRaster | null>(null);
   const selectedHourRef = useRef(selectedHour);
   selectedHourRef.current = selectedHour;
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export function TripMap({
       attributionControl: false,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), "top-left");
     map.on("load", () => {
       initializeMapLayers(map);
       setReady(true);
@@ -86,12 +88,12 @@ export function TripMap({
     }
     if (hasCoordinates) {
       map.fitBounds(bounds, {
-        padding: { top: 64, bottom: 156, left: 48, right: 48 },
+        padding: { top: 56, bottom: 156, left: 48, right: 48 },
         maxZoom: 11,
-        duration: 850,
+        duration: prefersReducedMotion ? 0 : 850,
       });
     }
-  }, [plan, ready]);
+  }, [plan, prefersReducedMotion, ready]);
 
   useEffect(() => {
     const map = mapRef.current;

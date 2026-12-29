@@ -15,13 +15,15 @@ export function RiskLegend({ className = "" }: RiskLegendProps) {
         return (
           <li
             key={level}
-            className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600"
+            className="flex items-center gap-1.5 text-xs font-medium text-slate-700"
           >
             <span
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: meta.hex }}
+              className="flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold leading-none"
+              style={{ backgroundColor: meta.hex, color: meta.onHex }}
               aria-hidden="true"
-            />
+            >
+              {meta.code}
+            </span>
             {meta.label}
           </li>
         );

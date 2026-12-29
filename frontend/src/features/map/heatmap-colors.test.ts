@@ -21,13 +21,13 @@ describe("heatmap color ramp", () => {
 
   it("builds a smooth multi-stop lookup table", () => {
     expect(COLOR_LUT).toHaveLength(COLOR_LUT_SIZE * 3);
-    const low = Array.from(COLOR_LUT.slice(0, 3));
-    const moderate = Array.from(COLOR_LUT.slice(256 * 3, 256 * 3 + 3));
-    const high = Array.from(COLOR_LUT.slice(512 * 3, 512 * 3 + 3));
-    expect(low).toEqual([15, 118, 110]);
-    expect(moderate).toEqual([217, 119, 6]);
-    expect(high).toEqual([234, 88, 12]);
-    expect(Array.from(COLOR_LUT.slice(256 * 3, 256 * 3 + 3))).not.toEqual(low);
+    expect(Array.from(COLOR_LUT.slice(0, 3))).toEqual([37, 99, 235]);
+    expect(Array.from(COLOR_LUT.slice(256 * 3, 256 * 3 + 3))).toEqual([
+      245, 158, 11,
+    ]);
+    expect(Array.from(COLOR_LUT.slice(512 * 3, 512 * 3 + 3))).toEqual([
+      194, 65, 12,
+    ]);
   });
 
   it("clamps interpolation values and maps scores to LUT indices", () => {

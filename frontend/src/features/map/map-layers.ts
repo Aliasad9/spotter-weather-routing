@@ -16,6 +16,7 @@ const ROUTES_CASING_LAYER = "routes-casing";
 const ROUTES_LINE_LAYER = "routes-line";
 export const CHECKPOINTS_HIT_LAYER = "checkpoints-hit";
 const CHECKPOINTS_LAYER = "checkpoints-circles";
+const CHECKPOINTS_CODE_LAYER = "checkpoints-risk-codes";
 
 export function setSourceData(
   map: MapLibreMap,
@@ -59,12 +60,12 @@ export function initializeMapLayers(map: MapLibreMap): void {
       "line-color": [
         "case",
         ["get", "selected"],
-        "#0f766e",
+        "#0f172a",
         ["get", "recommended"],
-        "#14b8a6",
+        "#0f766e",
         "#94a3b8",
       ],
-      "line-width": ["case", ["get", "selected"], 5, 2.8],
+      "line-width": ["case", ["get", "selected"], 5, 2.6],
       "line-opacity": ["case", ["get", "selected"], 1, 0.85],
     },
   });
@@ -73,6 +74,7 @@ export function initializeMapLayers(map: MapLibreMap): void {
     id: CHECKPOINTS_HIT_LAYER,
     type: "circle",
     source: CHECKPOINTS_SOURCE,
+    filter: ["==", ["get", "selected"], true],
     paint: {
       "circle-radius": 16,
       "circle-opacity": 0,
@@ -85,25 +87,49 @@ export function initializeMapLayers(map: MapLibreMap): void {
     type: "circle",
     source: CHECKPOINTS_SOURCE,
     paint: {
-      "circle-radius": ["case", ["get", "selected"], 6.5, 4.5],
+      "circle-radius": ["case", ["get", "selected"], 7, 2.8],
       "circle-color": [
         "match",
         ["get", "risk"],
         "low",
-        "#0f766e",
+        "#2563eb",
         "moderate",
-        "#d97706",
+        "#f59e0b",
         "high",
-        "#ea580c",
+        "#c2410c",
         "severe",
-        "#dc2626",
+        "#991b1b",
         "no_travel",
-        "#581c87",
+        "#3b0764",
         "#64748b",
       ],
       "circle-stroke-color": "#ffffff",
-      "circle-stroke-width": ["case", ["get", "selected"], 2.2, 1.3],
-      "circle-opacity": ["case", ["get", "selected"], 1, 0.7],
+      "circle-stroke-width": ["case", ["get", "selected"], 2.2, 0.9],
+      "circle-opacity": ["case", ["get", "selected"], 1, 0.55],
+    },
+  });
+
+  map.addLayer({
+    id: CHECKPOINTS_CODE_LAYER,
+    type: "symbol",
+    source: CHECKPOINTS_SOURCE,
+    filter: ["==", ["get", "selected"], true],
+    layout: {
+      "text-field": ["get", "riskCode"],
+      "text-font": ["Noto Sans Bold"],
+      "text-size": 8.5,
+      "text-allow-overlap": true,
+      "text-ignore-placement": true,
+      "text-anchor": "center",
+    },
+    paint: {
+      "text-color": [
+        "match",
+        ["get", "risk"],
+        "moderate",
+        "#0f172a",
+        "#ffffff",
+      ],
     },
   });
 }

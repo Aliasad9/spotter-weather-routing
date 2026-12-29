@@ -16,14 +16,17 @@ live hosted URL open in a fresh window.
 
 - Click **Try example** (or enter the LA → Phoenix trip with departure
   10:00 AM local and 42,000 lb load if showing a riskier corridor).
-- Point out: three route options ranked; recommended badge and generated
-  reasons; per-route summary (duration, distance, arrival, No-Travel, Severe,
-  High miles, distance-weighted average risk).
-- Show selecting route cards highlights a route on the map; selected route is
-  teal, recommended alternative is light teal, other is gray.
-- Click a checkpoint marker: popup shows ETA in origin timezone, wind/rain/snow
+- Point out the aligned comparison table for all route options (No-Travel,
+  Severe, High miles, average risk / 4, travel time, distance, arrival with
+  timezone); recommended header and reasons; risk mix bar; and the selected
+  route's delta versus the recommendation when another option is chosen.
+- Show selecting an option column highlights a route on the map; selected route
+  is ink, recommended alternative is teal, other is gray.
+- Open **Checkpoint evidence** for the selected route for keyboard/screen-reader
+  access, and click a selected-route marker: popup shows ETA, wind/rain/snow
   values, condition risks, load-adjusted wind risk and rule text, and the miles
-  that checkpoint's risk covers.
+  that checkpoint's risk covers. It is a dialog with Escape-to-close and focus
+  return.
 
 ## 2:30–4:00 — Risk, load, sampling, and ranking logic
 
@@ -45,10 +48,11 @@ live hosted URL open in a fresh window.
 - State: "49 hourly layers are precomputed by one `/api/heatmap` call; the
   slider only swaps discrete point risk scores client-side, so scrubbing makes
   zero network requests."
-- Show the legend (Low/Moderate/High/Severe/No Travel) and note the raster
+- Show the legend (letter-coded L/M/H/S/X and colors) and note the raster
   bilinearly interpolates numeric risk grid values through a continuous
-  teal→amber→orange→red→purple ramp, with a feathered mask around the route
-  union.
+  blue→amber→orange→red→purple ramp with hatch texture at higher risk, a
+  feathered mask around the route union, and a per-hour text risk summary.
+- Demonstrate stop-at-end playback, speed cycling, and collapsing the card.
 - Show corridor grid generation in `domain/corridor.py`: regular grid over
   the 25-mile buffered union of routes, adaptive spacing, 250-cell cap, plus
   the client raster pipeline (`heatmap-raster.ts`, `heatmap-lookup.ts`).
@@ -60,7 +64,7 @@ live hosted URL open in a fresh window.
   `api/` DRF validation and consistent error envelope.
 - Frontend: typed runtime response parsers, abortable requests, MapLibre
   layers/data builders, DOM-built popups, persisted form draft.
-- Tests: 134 backend tests plus 35 frontend tests; show CI workflow and
+- Tests: 135 backend tests plus 47 frontend tests; show CI workflow and
   `ruff`/`oxlint`/`tsc` briefly.
 - Mention Vercel Services config: one domain, `/api/*` → Django, rest → Vite.
 

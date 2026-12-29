@@ -4,49 +4,102 @@ import {
   type FormDraft,
 } from "./planner-form-storage";
 import { EXAMPLE_DESTINATION, EXAMPLE_ORIGIN } from "./sample-trip";
-import { validateDraft } from "./trip-form-validation";
+import {
+  hasDraftContent,
+  isDraftStale,
+  validateDraft,
+} from "./trip-form-validation";
+
+const NOW = new Date("2026-12-29T16:00:00Z");
+const OPTIONS = { now: NOW, originTimezone: "America/Denver" };
 
 function draft(overrides: Partial<FormDraft> = {}): FormDraft {
   return {
     ...DEFAULT_FORM_DRAFT,
-    origin: EXAMPLE_ORIGIN,
-    destination: EXAMPLE_DESTINATION,
+    origin: { ...EXAMPLE_ORIGIN, timezone: "America/Denver" },
+    destination: { ...EXAMPLE_DESTINATION, timezone: "America/Chicago" },
     ...overrides,
   };
 }
 
 describe("validateDraft", () => {
-  it("requires an origin and destination", () => {
-    const result = validateDraft({ ...DEFAULT_FORM_DRAFT });
+  it("reports missing origin and destination separately", () => {
+    const result = validateDraft({ ...DEFAULT_FORM_DRAFT }, OPTIONS);
 
     expect(result.payload).toBeNull();
-    expect(result.error).toMatch(/origin and destination/i);
+    expect(result.errors.origin).toMatch(/origin/i);
+    expect(result.errors.destination).toMatch(/destination/i);
   });
 
-  it("rejects missing, negative, and non-numeric load values", () => {
-    expect(validateDraft(draft({ loadLb: "" })).error).toMatch(/load weight/i);
-    expect(validateDraft(draft({ loadLb: "-5" })).error).toMatch(/load weight/i);
-    expect(validateDraft(draft({ loadLb: "abc" })).error).toMatch(/load weight/i);
+  it("rejects missing, negative, non-numeric, and excessive load values", () => {
+    expect(validateDraft(draft({ loadLb: "" }), OPTIONS).errors.loadLb).toMatch(
+      /load weight/i,
+    );
+    expect(validateDraft(draft({ loadLb: "-5" }), OPTIONS).errors.loadLb).toMatch(
+      /load weight/i,
+    );
+    expect(validateDraft(draft({ loadLb: "abc" }), OPTIONS).errors.loadLb).toMatch(
+      /load weight/i,
+    );
+    expect(
+      validateDraft(draft({ loadLb: "90000" }), OPTIONS).errors.loadLb,
+    ).toMatch(/80,000/);
   });
 
-  it("builds a plan payload with trimmed optional departure", () => {
+  it("builds a payload without timezone fields and keeps departure local", () => {
     const result = validateDraft(
-      draft({ departureLocal: "2026-12-29T09:30", loadLb: "42000", intervalMiles: 50 }),
+      draft({ departureLocal: "2026-12-29T09:30", loadLb: "42000.5", intervalMiles: 50 }),
+      OPTIONS,
     );
 
-    expect(result.error).toBeNull();
+    expect(result.errors).toEqual({});
     expect(result.payload).toEqual({
       origin: EXAMPLE_ORIGIN,
       destination: EXAMPLE_DESTINATION,
       departure_local: "2026-12-29T09:30",
-      load_lb: 42_000,
+      load_lb: 42_000.5,
       interval_mi: 50,
     });
   });
 
   it("sends null when departure is blank", () => {
-    const result = validateDraft(draft({ departureLocal: "  " }));
+    const result = validateDraft(draft({ departureLocal: "  " }), OPTIONS);
 
     expect(result.payload?.departure_local).toBeNull();
+  });
+
+  it("validates departure against origin-local bounds", () => {
+    expect(
+      validateDraft(draft({ departureLocal: "2026-12-29T08:59" }), OPTIONS).errors
+        .departureLocal,
+    ).toMatch(/future/i);
+    expect(
+      validateDraft(draft({ departureLocal: "2027-01-10T10:00" }), OPTIONS).errors
+        .departureLocal,
+    ).toMatch(/next 11 days/i);
+    expect(
+      validateDraft(draft({ departureLocal: "2026-02-30T10:00" }), OPTIONS).errors
+        .departureLocal,
+    ).toMatch(/valid departure/i);
+  });
+});
+
+describe("draft helpers", () => {
+  it("detects draft content and stale submissions", () => {
+    expect(hasDraftContent(DEFAULT_FORM_DRAFT)).toBe(false);
+    expect(hasDraftContent(draft())).toBe(true);
+
+    const payload = {
+      origin: EXAMPLE_ORIGIN,
+      destination: EXAMPLE_DESTINATION,
+      departure_local: null,
+      load_lb: 42_000,
+      interval_mi: 25 as const,
+    };
+    expect(isDraftStale(draft(), payload)).toBe(false);
+    expect(isDraftStale(draft({ loadLb: "48000" }), payload)).toBe(true);
+    expect(
+      isDraftStale(draft({ departureLocal: "2026-12-29T10:00" }), payload),
+    ).toBe(true);
   });
 });

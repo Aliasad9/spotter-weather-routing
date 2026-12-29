@@ -1,12 +1,15 @@
 interface FormErrorBannerProps {
   message: string;
+  id?: string;
 }
 
-export function FormErrorBanner({ message }: FormErrorBannerProps) {
+export function FormErrorBanner({ message, id }: FormErrorBannerProps) {
   return (
     <div
+      id={id}
+      tabIndex={-1}
       role="alert"
-      className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-800"
+      className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-900 outline-none"
     >
       <svg
         className="mt-0.5 h-4 w-4 shrink-0"

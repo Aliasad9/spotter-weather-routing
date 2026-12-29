@@ -27,8 +27,10 @@ describe("map data builders", () => {
       routeId: "route-1",
       checkpointIndex: 0,
       risk: "low",
+      riskCode: "L",
       selected: true,
     });
     expect(data.features[1]?.properties?.risk).toBe("severe");
+    expect(data.features[1]?.properties?.riskCode).toBe("S");
   });
 });

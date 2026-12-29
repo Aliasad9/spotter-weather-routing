@@ -1,38 +1,127 @@
+import {
+  MAX_DEPARTURE_AHEAD_DAYS,
+  validateDepartureLocal,
+} from "../../domain/departure-window";
 import type { FormDraft } from "./planner-form-storage";
-import type { IntervalMiles, PlanRequestPayload } from "./planner-types";
+import type { IntervalMiles, PlanRequestPayload, Place } from "./planner-types";
 
 export const CHECKPOINT_INTERVALS: readonly IntervalMiles[] = [10, 25, 50];
+export const MAX_LOAD_LB = 80_000;
+export const MAX_DEPARTURE_DAYS = MAX_DEPARTURE_AHEAD_DAYS;
 
 export const FORM_INPUT_CLASS =
-  "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15";
+  "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 shadow-xs outline-none transition placeholder:text-slate-500 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 sm:text-sm";
 
-export type ValidationResult =
-  | { payload: PlanRequestPayload; error: null }
-  | { payload: null; error: string };
+export type FormFieldKey =
+  | "origin"
+  | "destination"
+  | "departureLocal"
+  | "loadLb"
+  | "intervalMiles";
 
-export function validateDraft(draft: FormDraft): ValidationResult {
-  if (!draft.origin || !draft.destination) {
-    return {
-      payload: null,
-      error: "Choose both an origin and destination from the suggestions.",
-    };
+export type FormFieldErrors = Partial<Record<FormFieldKey, string>>;
+
+export interface ValidationResult {
+  payload: PlanRequestPayload | null;
+  errors: FormFieldErrors;
+}
+
+export interface ValidationOptions {
+  now?: Date;
+  originTimezone?: string | null;
+}
+
+function apiPlace(place: Place): Place {
+  return { label: place.label, lat: place.lat, lon: place.lon };
+}
+
+function fallbackTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
   }
+}
+
+export function validateDraft(
+  draft: FormDraft,
+  options: ValidationOptions = {},
+): ValidationResult {
+  const errors: FormFieldErrors = {};
+  if (!draft.origin) {
+    errors.origin = "Choose an origin from the suggestions.";
+  }
+  if (!draft.destination) {
+    errors.destination = "Choose a destination from the suggestions.";
+  }
+
   const loadLb = Number(draft.loadLb);
   if (draft.loadLb.trim() === "" || !Number.isFinite(loadLb) || loadLb < 0) {
-    return { payload: null, error: "Enter a load weight of 0 lb or more." };
+    errors.loadLb = "Enter a load weight of 0 lb or more.";
+  } else if (loadLb > MAX_LOAD_LB) {
+    errors.loadLb =
+      "Load weight over 80,000 lb is above a standard US truck load. Check the value.";
   }
-  if (loadLb > 1_000_000) {
-    return { payload: null, error: "Load weight must be 1,000,000 lb or less." };
+
+  if (draft.departureLocal.trim()) {
+    const timeZone =
+      options.originTimezone ??
+      draft.origin?.timezone ??
+      fallbackTimeZone();
+    const departureError = validateDepartureLocal(
+      draft.departureLocal,
+      timeZone,
+      options.now ?? new Date(),
+    );
+    if (departureError) {
+      errors.departureLocal = departureError;
+    }
+  }
+
+  if (Object.keys(errors).length > 0 || !draft.origin || !draft.destination) {
+    return { payload: null, errors };
   }
 
   return {
     payload: {
-      origin: draft.origin,
-      destination: draft.destination,
+      origin: apiPlace(draft.origin),
+      destination: apiPlace(draft.destination),
       departure_local: draft.departureLocal.trim() || null,
       load_lb: loadLb,
       interval_mi: draft.intervalMiles,
     },
-    error: null,
+    errors,
   };
+}
+
+export function hasDraftContent(draft: FormDraft): boolean {
+  return Boolean(
+    draft.origin ||
+      draft.destination ||
+      draft.departureLocal.trim() ||
+      draft.loadLb !== "42000" ||
+      draft.intervalMiles !== 25,
+  );
+}
+
+export function isDraftStale(
+  draft: FormDraft,
+  submitted: PlanRequestPayload,
+): boolean {
+  if (!draft.origin || !draft.destination) {
+    return true;
+  }
+  const loadLb = Number(draft.loadLb);
+  if (
+    draft.origin.lat !== submitted.origin.lat ||
+    draft.origin.lon !== submitted.origin.lon ||
+    draft.destination.lat !== submitted.destination.lat ||
+    draft.destination.lon !== submitted.destination.lon ||
+    draft.intervalMiles !== submitted.interval_mi ||
+    loadLb !== submitted.load_lb ||
+    (draft.departureLocal.trim() || null) !== submitted.departure_local
+  ) {
+    return true;
+  }
+  return false;
 }

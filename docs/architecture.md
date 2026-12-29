@@ -22,7 +22,8 @@ Vite frontend, so the browser only makes same-origin requests (no CORS).
 ## Backend layout
 
 - `planner/domain/` — dependency-free rules and algorithms; no Django or HTTP.
-  - `risk.py` — thresholds, load overrides, `RiskAssessment`.
+  - `risk.py` — thresholds, load overrides, `RiskAssessment`; risk levels carry
+    labels, color-vision-aware colors, and short letter codes (L/M/H/S/X).
   - `weather.py` — normalized reading type and hourly interpolation.
   - `sampling.py` — haversine distances, checkpoint placement, ETAs.
   - `recommendation.py` — summaries, lexicographic ranking, reasons, warning.
@@ -139,13 +140,18 @@ Accepts 1–250 unique cells inside the grid bounds. Returns the same `grid`,
 - `src/api/` — typed fetch wrapper, per-endpoint functions, and runtime
   response parsers. Malformed upstream payloads become `ApiError` instead of
   leaking `unknown` values into components.
-- `src/features/planner/` — form state, persisted draft, place autocomplete
-  with keyboard navigation, validation, ranking cards, risk bar, planner API
-  hook with abortable requests.
+- `src/features/planner/` — collapsible trip form, persisted draft, place
+  autocomplete (valid listbox, auto-highlight, Enter selection), field-level
+  validation with origin-timezone departure bounds, aligned route comparison
+  table, selected-route detail/delta panel, expandable checkpoint evidence
+  list, persistent ranking explainer, planner API hook with cancel/clear and
+  stale-input detection.
 - `src/features/map/` — MapLibre map instance, GeoJSON data builders, layer
-  definitions, checkpoint popup DOM builder, heatmap slider/playback controls.
-- `src/domain/` — risk labels/colors and formatting helpers (timezone-aware
-  `Intl.DateTimeFormat`).
+  definitions (selected-route ink line, risk-coded markers with letter codes),
+  accessible checkpoint popup dialog (focus + Escape), raster heatmap pipeline,
+  heatmap slider/playback controls (risk summary, speed, stop-at-end, collapse).
+- `src/domain/` — risk metadata, formatting helpers (origin timezone labels,
+  arrival zones), departure window validation, reduced-motion hook.
 
 ## Map and heatmap performance
 
@@ -155,8 +161,12 @@ Accepts 1–250 unique cells inside the grid bounds. Returns the same `grid`,
 - The heatmap is a transparent Web Mercator raster canvas attached as a
   MapLibre canvas source (rendered with linear resampling under the routes).
   Cells are bilinearly interpolated across the corridor grid, with a
-  continuous color ramp through the five risk colors and a feathered alpha
-  mask built from the buffered route union. No blurred point discs are used.
+  continuous color ramp through the five risk colors, diagonal hatching for
+  high/severe/no-travel values, and a feathered alpha mask built from the
+  buffered route union. No blurred point discs are used.
+- Checkpoints are selected-route-only interactive targets; risk markers carry
+  L/M/H/S/X letter codes on the selected route, duplicated in the legend,
+  badges, and evidence list so risk is never conveyed by color alone.
 - All 49 hours arrive in one `/api/heatmap` response. The slider redraws the
   raster pixels client-side from precomputed grid values; no network requests
   happen while scrubbing or playing.

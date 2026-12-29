@@ -86,9 +86,10 @@ Django + Vite dev servers for day-to-day development.
 
 1. `GET https://<domain>/api/health` → `{"status":"ok"}`.
 2. Open the app, click **Try example**, confirm three routes (or available
-   count), route cards, map layers, and checkpoint popovers.
-3. Confirm the corridor heatmap card appears and the slider/text updates
-   across 0h–48h with no requests in the browser network panel.
+   count), the aligned comparison table, route selection, checkpoint evidence,
+   map layers, and accessible checkpoint popovers.
+3. Confirm the weather risk heatmap card appears and the slider/text/risk
+   summary update across 0h–48h with no requests in the browser network panel.
 4. Test an arbitrary origin/destination via autocomplete and an explicit
    origin-local departure time.
 5. Confirm errors are readable: invalid load, past departure, and missing

@@ -127,10 +127,28 @@ function parseFields(value: unknown): Record<string, string[]> | null {
     return null;
   }
   const fields: Record<string, string[]> = {};
-  for (const [key, fieldValue] of Object.entries(value)) {
-    if (Array.isArray(fieldValue)) {
-      fields[key] = fieldValue.map(String);
+
+  function collect(key: string, item: unknown) {
+    if (Array.isArray(item)) {
+      const messages = item.flatMap((entry) =>
+        Array.isArray(entry) || typeof entry === "object" && entry !== null
+          ? []
+          : [String(entry)],
+      );
+      if (messages.length > 0) {
+        fields[key] = [...(fields[key] ?? []), ...messages];
+      }
+      return;
     }
+    if (typeof item === "object" && item !== null) {
+      for (const child of Object.values(item)) {
+        collect(key, child);
+      }
+    }
+  }
+
+  for (const [key, fieldValue] of Object.entries(value)) {
+    collect(key, fieldValue);
   }
   return Object.keys(fields).length > 0 ? fields : null;
 }

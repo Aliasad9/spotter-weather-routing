@@ -96,7 +96,7 @@ class CorridorSerializer(serializers.Serializer):
 class HeatmapRequestSerializer(serializers.Serializer):
     corridor = CorridorSerializer()
     departure_utc = serializers.CharField(max_length=40)
-    load_lb = serializers.FloatField(min_value=0.0, max_value=1_000_000.0)
+    load_lb = serializers.FloatField(min_value=0.0, max_value=80_000.0)
 
     def validate_departure_utc(self, value: str) -> datetime:
         try:

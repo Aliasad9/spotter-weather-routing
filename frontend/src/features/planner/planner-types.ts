@@ -7,6 +7,7 @@ export interface CoordinatePoint {
 
 export interface Place extends CoordinatePoint {
   label: string;
+  timezone?: string | null;
 }
 
 export interface GeocodeResult extends Place {

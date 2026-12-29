@@ -86,6 +86,15 @@ def test_plan_validation_errors_are_structured(client: Client, patched_providers
     assert "interval_mi" in body["error"]["fields"]
 
 
+def test_plan_rejects_load_above_standard_truck_limit(client: Client, patched_providers) -> None:
+    patched_providers()
+
+    response = post_json(client, "/api/plan", plan_payload(load_lb=80_001))
+
+    assert response.status_code == 400
+    assert "load_lb" in response.json()["error"]["fields"]
+
+
 def test_plan_rejects_past_departure(client: Client, patched_providers) -> None:
     patched_providers()
 

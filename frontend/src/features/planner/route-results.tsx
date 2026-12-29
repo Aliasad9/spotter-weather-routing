@@ -1,36 +1,67 @@
+import { useEffect, useRef } from "react";
 import { RiskLegend } from "../../components/risk-legend";
 import {
   formatDeparture,
   formatLoadPounds,
 } from "../../domain/format";
+import { usePrefersReducedMotion } from "../../domain/use-prefers-reduced-motion";
+import { CheckpointEvidence } from "./checkpoint-evidence";
 import type { TripPlan } from "./planner-types";
-import { RouteCard } from "./route-card";
+import { RankingExplainer } from "./ranking-explainer";
+import { RouteComparison } from "./route-comparison";
+import { RouteDetail } from "./route-detail";
 import type { PlanStatus } from "./use-planner";
 
 interface RouteResultsProps {
   plan: TripPlan | null;
   planStatus: PlanStatus;
   selectedRouteId: string | null;
+  stale: boolean;
   onSelectRoute: (routeId: string) => void;
+  onNewTrip: () => void;
 }
 
 export function RouteResults({
   plan,
   planStatus,
   selectedRouteId,
+  stale,
   onSelectRoute,
+  onNewTrip,
 }: RouteResultsProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    if (planStatus !== "ready" || !plan) {
+      return;
+    }
+    const heading = headingRef.current;
+    if (!heading) {
+      return;
+    }
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView?.({
+      block: "nearest",
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+  }, [plan, planStatus, prefersReducedMotion]);
+
   if (planStatus === "loading") {
     return (
-      <section aria-live="polite" className="space-y-3">
+      <section className="space-y-3">
+        <p role="status" className="sr-only">
+          Planning routes.
+        </p>
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-900">Planning routes…</h2>
-          <span className="text-xs text-slate-500">Ranking by risk and time</span>
+          <span className="text-xs text-slate-600">Ranking by risk and time</span>
         </div>
         {[0, 1].map((item) => (
           <div
             key={item}
-            className="animate-pulse rounded-2xl border border-slate-200 bg-white p-4"
+            aria-hidden="true"
+            className="motion-safe:animate-pulse rounded-2xl border border-slate-200 bg-white p-4"
           >
             <div className="h-4 w-24 rounded bg-slate-200" />
             <div className="mt-4 h-6 w-32 rounded bg-slate-200" />
@@ -48,18 +79,12 @@ export function RouteResults({
 
   if (!plan) {
     return (
-      <section className="rounded-2xl border border-dashed border-slate-200 bg-white/70 p-4">
-        <h2 className="text-sm font-semibold text-slate-800">How routes are ranked</h2>
-        <ol className="mt-2.5 space-y-1.5 text-xs leading-5 text-slate-500">
-          <li>1. Fewest No-Travel miles</li>
-          <li>2. Fewest Severe miles</li>
-          <li>3. Fewest High-risk miles</li>
-          <li>4. Lowest distance-weighted average risk</li>
-          <li>5. Shortest truck travel time</li>
-        </ol>
-        <p className="mt-3 text-xs leading-5 text-slate-500">
-          Weather is sampled along each route at the truck’s estimated arrival
-          time. Load weight can escalate wind risk.
+      <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-4">
+        <h2 className="text-sm font-semibold text-slate-900">How routes are ranked</h2>
+        <RankingExplainer className="mt-2" />
+        <p className="mt-3 text-xs leading-5 text-slate-600">
+          Weather is checked along each route at the truck’s expected arrival time.
+          Heavier loads can raise wind risk.
         </p>
         <div className="mt-3 border-t border-slate-100 pt-3">
           <RiskLegend />
@@ -68,29 +93,60 @@ export function RouteResults({
     );
   }
 
+  const recommended =
+    plan.routes.find((route) => route.recommended) ?? plan.routes[0];
+  const selected =
+    plan.routes.find((route) => route.id === selectedRouteId) ?? recommended;
+  if (!recommended || !selected) {
+    return null;
+  }
+
   return (
-    <section aria-live="polite" className="space-y-3">
-      <div>
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">Route options</h2>
-          <span className="text-xs text-slate-500">
-            {plan.routes.length} ranked · {plan.interval_mi} mi checkpoints
-          </span>
+    <section className="space-y-3" aria-labelledby="route-options-heading">
+      <p role="status" aria-live="polite" className="sr-only">
+        Routes ready. Recommended Option {recommended.rank}.
+      </p>
+
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2
+            id="route-options-heading"
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-sm font-semibold text-slate-900 outline-none"
+          >
+            Route options
+          </h2>
+          <p className="mt-1 text-xs leading-5 text-slate-600">
+            {plan.origin.label} to {plan.destination.label}
+          </p>
+          <p className="text-xs leading-5 text-slate-600">
+            Departs {formatDeparture(plan.departure.utc, plan.departure.timezone)} ·{" "}
+            {formatLoadPounds(plan.load_lb)} · {plan.interval_mi} mi checkpoints
+          </p>
         </div>
-        <p className="mt-1 text-xs leading-5 text-slate-500">
-          {plan.origin.label} to {plan.destination.label}
-        </p>
-        <p className="text-xs leading-5 text-slate-500">
-          Departs{" "}
-          {formatDeparture(plan.departure.utc, plan.departure.timezone)} ·{" "}
-          {formatLoadPounds(plan.load_lb)}
-        </p>
+        <button
+          type="button"
+          onClick={onNewTrip}
+          className="h-11 shrink-0 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+        >
+          New trip
+        </button>
       </div>
+
+      {stale ? (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-medium leading-5 text-amber-950"
+        >
+          Trip inputs changed — plan again to update these results.
+        </div>
+      ) : null}
 
       {plan.recommendation.warning ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-purple-200 bg-purple-50 px-3 py-2.5 text-xs leading-5 text-purple-900"
+          className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-950"
         >
           <svg
             className="mt-0.5 h-4 w-4 shrink-0"
@@ -106,22 +162,31 @@ export function RouteResults({
         </div>
       ) : null}
 
-      <div className="space-y-3">
-        {plan.routes.map((route) => (
-          <RouteCard
-            key={route.id}
-            route={route}
-            selected={route.id === selectedRouteId}
-            timeZone={plan.departure.timezone}
-            reasons={route.recommended ? plan.recommendation.reasons : []}
-            onSelect={() => onSelectRoute(route.id)}
-          />
-        ))}
-      </div>
+      <RouteComparison
+        plan={plan}
+        selectedRouteId={selected.id}
+        onSelectRoute={onSelectRoute}
+      />
 
-      <p className="px-1 text-[11px] leading-4 text-slate-400">
-        Click a route to highlight it on the map. Click checkpoint markers for
-        ETA, weather, and rule details.
+      <RouteDetail
+        selected={selected}
+        recommended={recommended}
+        reasons={plan.recommendation.reasons}
+        onSelectRecommended={() => onSelectRoute(recommended.id)}
+      />
+
+      <CheckpointEvidence route={selected} timeZone={plan.departure.timezone} />
+
+      <details className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
+        <summary className="flex min-h-9 cursor-pointer items-center text-xs font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
+          How routes are ranked
+        </summary>
+        <RankingExplainer className="mt-2" />
+      </details>
+
+      <p className="px-1 text-xs leading-5 text-slate-600">
+        Choose an option column to highlight its route on the map. Checkpoint
+        evidence shows the exact weather and rules for the selected route.
       </p>
     </section>
   );

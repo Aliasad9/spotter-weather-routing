@@ -1,5 +1,5 @@
 import type { FeatureCollection, LineString, Point } from "geojson";
-import type { RiskLevel } from "../../domain/risk";
+import { RISK_META, type RiskLevel } from "../../domain/risk";
 import type { TripPlan } from "../planner/planner-types";
 
 interface RouteFeatureProps {
@@ -12,6 +12,7 @@ interface CheckpointFeatureProps {
   routeId: string;
   checkpointIndex: number;
   risk: RiskLevel;
+  riskCode: string;
   selected: boolean;
 }
 
@@ -47,6 +48,7 @@ export function buildCheckpointsData(
           routeId: route.id,
           checkpointIndex: checkpoint.index,
           risk: checkpoint.risk.overall,
+          riskCode: RISK_META[checkpoint.risk.overall].code,
           selected: route.id === selectedRouteId,
         },
         geometry: {

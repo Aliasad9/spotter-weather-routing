@@ -43,14 +43,15 @@ export function RiskBar({ summary }: RiskBarProps) {
       role="img"
       aria-label={`Risk breakdown along route — ${description}`}
     >
-      {segments.map((segment) =>
+      {segments.map((segment, index) =>
         segment.miles > 0 ? (
           <div
             key={segment.level}
-            title={`${segment.meta.label}: ${formatMiles(segment.miles)}`}
+            title={`${segment.meta.code} · ${segment.meta.label}: ${formatMiles(segment.miles)}`}
             style={{
               width: `${(segment.miles / totalMiles) * 100}%`,
               backgroundColor: segment.meta.hex,
+              borderLeft: index > 0 ? "1px solid rgba(255,255,255,0.75)" : undefined,
             }}
           />
         ) : null,

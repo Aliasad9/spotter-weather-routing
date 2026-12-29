@@ -68,9 +68,22 @@ export function createHeatmapRaster(
         (values[lookup.indices[offset + 3] ?? 0] ?? 0) *
           (lookup.weights[offset + 3] ?? 0);
       const lutOffset = lutIndexForScore(score) * 3;
-      data[offset] = COLOR_LUT[lutOffset] ?? 0;
-      data[offset + 1] = COLOR_LUT[lutOffset + 1] ?? 0;
-      data[offset + 2] = COLOR_LUT[lutOffset + 2] ?? 0;
+      let red = COLOR_LUT[lutOffset] ?? 0;
+      let green = COLOR_LUT[lutOffset + 1] ?? 0;
+      let blue = COLOR_LUT[lutOffset + 2] ?? 0;
+      if (score >= 1.75) {
+        const row = Math.floor(pixel / width);
+        const col = pixel - row * width;
+        const spacing = score >= 2.75 ? 4 : 7;
+        if ((col + row) % spacing === 0) {
+          red = Math.min(255, red + 55);
+          green = Math.min(255, green + 55);
+          blue = Math.min(255, blue + 55);
+        }
+      }
+      data[offset] = red;
+      data[offset + 1] = green;
+      data[offset + 2] = blue;
       data[offset + 3] = Math.round(alpha * RASTER_ALPHA);
     }
     canvasContext.putImageData(image, 0, 0);

@@ -4,11 +4,11 @@
   --font-sans:
     "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
-  --color-risk-low: #0f766e;
-  --color-risk-moderate: #d97706;
-  --color-risk-high: #ea580c;
-  --color-risk-severe: #dc2626;
-  --color-risk-no-travel: #581c87;
+  --color-risk-low: #2563eb;
+  --color-risk-moderate: #f59e0b;
+  --color-risk-high: #c2410c;
+  --color-risk-severe: #991b1b;
+  --color-risk-no-travel: #3b0764;
 }
 
 html,
@@ -33,16 +33,27 @@ body {
 }
 
 .spotter-popup .maplibregl-popup-close-button {
-  top: 8px;
-  right: 8px;
-  width: 22px;
-  height: 22px;
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
   border: none;
   border-radius: 999px;
   background: rgb(241 245 249);
-  color: rgb(100 116 139);
-  font-size: 16px;
-  line-height: 18px;
+  color: rgb(71 85 105);
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.spotter-popup .maplibregl-popup-close-button::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.spotter-popup .maplibregl-popup-close-button:focus-visible {
+  outline: 2px solid #0d9488;
+  outline-offset: 2px;
 }
 
 .spotter-popup .maplibregl-popup-close-button:hover {
@@ -51,36 +62,53 @@ body {
 }
 
 .heatmap-range {
-  height: 6px;
+  height: 44px;
   width: 100%;
   cursor: pointer;
   appearance: none;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    #99f6e4 0%,
-    #fde68a 40%,
-    #fdba74 65%,
-    #fca5a5 85%,
-    #d8b4fe 100%
-  );
+  -webkit-appearance: none;
+  background: transparent;
   outline: none;
 }
 
+.heatmap-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #0f766e var(--range-progress, 0%),
+    #cbd5e1 var(--range-progress, 0%)
+  );
+}
+
 .heatmap-range::-webkit-slider-thumb {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
   cursor: grab;
   appearance: none;
+  -webkit-appearance: none;
   border: 3px solid #ffffff;
   border-radius: 50%;
   background: #0f172a;
   box-shadow: 0 1px 6px rgba(15, 23, 42, 0.35);
 }
 
+.heatmap-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #cbd5e1;
+}
+
+.heatmap-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: #0f766e;
+}
+
 .heatmap-range::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   cursor: grab;
   border: 3px solid #ffffff;
   border-radius: 50%;
@@ -89,10 +117,52 @@ body {
 }
 
 .heatmap-range:focus-visible {
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.25);
+  box-shadow: inset 0 0 0 2px rgba(13, 148, 136, 0.45);
+  border-radius: 10px;
+}
+
+.checkpoint-option:has(input:focus-visible) {
+  outline: 2px solid #0d9488;
+  outline-offset: 2px;
 }
 
 .maplibregl-ctrl-group {
   border-radius: 12px !important;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12) !important;
+}
+
+.maplibregl-ctrl-group button {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  min-height: 24px;
+  border-radius: 16px;
+}
+
+.maplibregl-ctrl-top-left .maplibregl-ctrl-attrib.maplibregl-compact {
+  max-width: calc(100vw - 88px);
+  box-sizing: border-box;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact-show,
+.maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 10px 12px 10px 50px;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 999px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 22px 22px;
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchHeatmap } from "../../api/fetch-heatmap";
-import { isAbortError, toUserMessage } from "../../api/http";
+import { ApiError, isAbortError, toUserMessage } from "../../api/http";
 import { planTrip } from "../../api/plan-trip";
 import type { HeatmapResult } from "../heatmap/heatmap-types";
 import type { PlanRequestPayload, TripPlan } from "./planner-types";
@@ -8,14 +8,20 @@ import type { PlanRequestPayload, TripPlan } from "./planner-types";
 export type PlanStatus = "idle" | "loading" | "ready" | "error";
 export type HeatmapStatus = "idle" | "loading" | "ready" | "error";
 
+export interface PlanErrorInfo {
+  message: string;
+  fields: Record<string, string[]> | null;
+}
+
 export function usePlanner() {
   const [plan, setPlan] = useState<TripPlan | null>(null);
   const [planStatus, setPlanStatus] = useState<PlanStatus>("idle");
-  const [planError, setPlanError] = useState<string | null>(null);
+  const [planError, setPlanError] = useState<PlanErrorInfo | null>(null);
   const [heatmap, setHeatmap] = useState<HeatmapResult | null>(null);
   const [heatmapStatus, setHeatmapStatus] = useState<HeatmapStatus>("idle");
   const [heatmapError, setHeatmapError] = useState<string | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [lastRequest, setLastRequest] = useState<PlanRequestPayload | null>(null);
   const planAbort = useRef<AbortController | null>(null);
   const heatmapAbort = useRef<AbortController | null>(null);
 
@@ -50,19 +56,25 @@ export function usePlanner() {
     }
   }, []);
 
+  const resetPlanState = useCallback(() => {
+    planAbort.current?.abort();
+    heatmapAbort.current?.abort();
+    setPlan(null);
+    setPlanError(null);
+    setPlanStatus("idle");
+    setHeatmap(null);
+    setHeatmapError(null);
+    setHeatmapStatus("idle");
+    setSelectedRouteId(null);
+  }, []);
+
   const planRequest = useCallback(
     async (payload: PlanRequestPayload) => {
-      planAbort.current?.abort();
-      heatmapAbort.current?.abort();
+      resetPlanState();
       const controller = new AbortController();
       planAbort.current = controller;
-      setPlan(null);
-      setPlanError(null);
+      setLastRequest(payload);
       setPlanStatus("loading");
-      setHeatmap(null);
-      setHeatmapError(null);
-      setHeatmapStatus("idle");
-      setSelectedRouteId(null);
 
       try {
         const result = await planTrip(payload, controller.signal);
@@ -77,12 +89,25 @@ export function usePlanner() {
         if (isAbortError(error) || controller.signal.aborted) {
           return;
         }
-        setPlanError(toUserMessage(error));
+        const info: PlanErrorInfo =
+          error instanceof ApiError
+            ? { message: error.message, fields: error.fields }
+            : { message: toUserMessage(error), fields: null };
+        setPlanError(info);
         setPlanStatus("error");
       }
     },
-    [loadHeatmap],
+    [loadHeatmap, resetPlanState],
   );
+
+  const cancelPlan = useCallback(() => {
+    resetPlanState();
+  }, [resetPlanState]);
+
+  const clearPlan = useCallback(() => {
+    resetPlanState();
+    setLastRequest(null);
+  }, [resetPlanState]);
 
   const retryHeatmap = useCallback(() => {
     if (plan) {
@@ -107,7 +132,10 @@ export function usePlanner() {
     heatmapError,
     selectedRouteId,
     setSelectedRouteId,
+    lastRequest,
     planRequest,
+    cancelPlan,
+    clearPlan,
     retryHeatmap,
   };
 }

@@ -9,10 +9,26 @@ import { createCheckpointPopupContent } from "./map-popup";
 export function bindCheckpointPopups(map: MapLibreMap, plan: TripPlan): () => void {
   let popup: maplibregl.Popup | null = null;
 
+  function closePopup() {
+    if (popup) {
+      popup.remove();
+      popup = null;
+    }
+  }
+
+  function handleKeyDown(event: KeyboardEvent) {
+    if (event.key === "Escape" && popup) {
+      closePopup();
+      map.getCanvas().focus();
+    }
+  }
+
   function handleCheckpointClick(event: MapLayerMouseEvent) {
-    const feature = map.queryRenderedFeatures(event.point, {
+    const features = map.queryRenderedFeatures(event.point, {
       layers: [CHECKPOINTS_HIT_LAYER],
-    })[0];
+    });
+    const feature =
+      features.find((item) => item.properties?.selected === true) ?? features[0];
     if (!feature) {
       return;
     }
@@ -29,7 +45,7 @@ export function bindCheckpointPopups(map: MapLibreMap, plan: TripPlan): () => vo
       return;
     }
 
-    popup?.remove();
+    closePopup();
     popup = new maplibregl.Popup({
       offset: 14,
       maxWidth: "320px",
@@ -41,6 +57,14 @@ export function bindCheckpointPopups(map: MapLibreMap, plan: TripPlan): () => vo
         createCheckpointPopupContent(checkpoint, route, plan.departure.timezone),
       )
       .addTo(map);
+    const closeButton = popup
+      .getElement()
+      ?.querySelector<HTMLButtonElement>(".maplibregl-popup-close-button");
+    if (closeButton) {
+      closeButton.setAttribute("aria-label", "Close checkpoint details");
+      closeButton.addEventListener("click", () => map.getCanvas().focus());
+      closeButton.focus();
+    }
   }
 
   function handleEnter() {
@@ -51,12 +75,14 @@ export function bindCheckpointPopups(map: MapLibreMap, plan: TripPlan): () => vo
     map.getCanvas().style.cursor = "";
   }
 
+  document.addEventListener("keydown", handleKeyDown);
   map.on("click", CHECKPOINTS_HIT_LAYER, handleCheckpointClick);
   map.on("mouseenter", CHECKPOINTS_HIT_LAYER, handleEnter);
   map.on("mouseleave", CHECKPOINTS_HIT_LAYER, handleLeave);
 
   return () => {
-    popup?.remove();
+    closePopup();
+    document.removeEventListener("keydown", handleKeyDown);
     map.off("click", CHECKPOINTS_HIT_LAYER, handleCheckpointClick);
     map.off("mouseenter", CHECKPOINTS_HIT_LAYER, handleEnter);
     map.off("mouseleave", CHECKPOINTS_HIT_LAYER, handleLeave);

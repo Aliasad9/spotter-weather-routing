@@ -95,11 +95,15 @@ to avoid floating-point noise breaking ties.
   valid cell's risk so interpolation has no holes. The raster canvas uses
   Web Mercator pixel coordinates, bilinear interpolation of the numeric risk
   score grid (0–4), and a continuous color LUT whose stops match the five
-  legend colors (teal → amber → orange → red → purple via HSL hue
-  interpolation). A feathered 25-mile corridor mask is painted from the route
+  legend colors (blue low → amber moderate → dark orange high → dark red
+  severe → deep purple no-travel). Diagonal light hatching appears at high
+  risk and denser hatching at severe/no-travel, so risk is not conveyed by
+  hue alone. A feathered 25-mile corridor mask is painted from the route
   polylines and applied as alpha, so the field fades smoothly instead of
   showing discs, rows, or grid edges. Slider changes only redraw canvas pixels
-  client-side; no network calls occur while scrubbing or playing.
+  client-side; no network calls occur while scrubbing or playing. A per-hour
+  percentage summary is shown as text and exposed in the slider's
+  `aria-valuetext`.
 
 ## Time and forecast window
 
@@ -110,7 +114,9 @@ to avoid floating-point noise breaking ties.
 - Departures must be in the future and at most 11 days ahead; the combined
   trip duration and 48-hour heatmap window must end within Open-Meteo's
   16-day forecast range (today + 15 days inclusive, plus one hour of bracket
-  margin). Violations return a clear 400 error.
+  margin). The UI date picker uses the same origin-local min/max bounds and
+  validates before submit; both messages state the same 11-day rule and why
+  it exists. Violations return a clear 400 error.
 - All server math uses timezone-aware UTC timestamps; the UI formats ETAs,
   departures, and heatmap timestamps in the origin timezone.
 

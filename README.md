@@ -21,8 +21,9 @@ weather risk, load weight, and travel time, then recommends the safest option.
   load-dependent wind overrides.
 - Ranks routes lexicographically: No-Travel miles, Severe miles, High-risk
   miles, distance-weighted average risk, then travel time.
-- Shows all routes, risk-colored checkpoints, ETAs, summaries, and a
-  checkpoint popover with the exact weather values and rules applied.
+- Shows an aligned comparison table for all routes, risk-coded checkpoints on
+  the map, an expandable checkpoint evidence list, and checkpoint popovers with
+  the exact weather values and rules applied.
 - Renders a smooth interpolated risk heatmap along the union of all route
   corridors with a 0–48 hour forecast slider (departure-relative) and
   play/pause animation. All 49 hourly layers are precomputed server-side;
@@ -83,7 +84,7 @@ spotter/
 │   └── src/
 │       ├── api/              fetch client, response parsers, endpoints
 │       ├── domain/           risk metadata and formatting
-│       ├── features/planner  form, autocomplete, route cards, state
+│       ├── features/planner  form, autocomplete, comparison, evidence, state
 │       ├── features/map      MapLibre layers, raster heatmap, popups, controls
 │       └── features/heatmap  heatmap contract types
 ├── vercel.json               Vercel Services: frontend + backend, /api rewrite
@@ -111,7 +112,10 @@ spotter/
 - **Time:** departure is interpreted in the origin's timezone (resolved from
   coordinates); all calculations use UTC; displays use origin local time.
   Blank departure defaults to the next whole hour at the origin. Departures
-  are limited to the future and the available 16-day forecast window.
+  are limited to the future and up to 11 days ahead so the trip and 48-hour
+  forecast stay inside Open-Meteo's 16-day forecast window.
+- **Load:** input is validated up to 80,000 lb (standard US truck load);
+  fractional pounds are preserved in calculation and displayed faithfully.
 - **ETA model:** checkpoint ETA prorates the ORS truck duration linearly by
   distance along each route; live traffic is out of scope.
 - **Stateless:** no accounts, database, or saved trips. Provider responses are
