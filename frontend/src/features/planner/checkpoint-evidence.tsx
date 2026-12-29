@@ -94,7 +94,7 @@ export function CheckpointEvidence({ route, timeZone }: CheckpointEvidenceProps)
       meta={`${route.checkpoints.length} checkpoints`}
     >
       <RiskKey />
-      <ol className="max-h-80 space-y-2 overflow-y-auto">
+      <ol className="space-y-2">
         {route.checkpoints.map((checkpoint) => {
           const risk = checkpoint.risk;
           const title =
