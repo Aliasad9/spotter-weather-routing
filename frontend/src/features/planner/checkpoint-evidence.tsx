@@ -75,7 +75,7 @@ function ConditionCell({ label, value, level, note }: ConditionCellProps) {
 
 function RiskKey() {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 bg-white px-3 py-2 text-xs leading-4 text-slate-600">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-2.5 pt-3 text-xs leading-4 text-slate-600">
       <span className="font-semibold text-slate-700">Risk key</span>
       {RISK_LEVELS.map((level) => (
         <span key={level} className="inline-flex items-center gap-1.5">
@@ -94,7 +94,7 @@ export function CheckpointEvidence({ route, timeZone }: CheckpointEvidenceProps)
       meta={`${route.checkpoints.length} checkpoints`}
     >
       <RiskKey />
-      <ol className="max-h-80 space-y-2 overflow-y-auto bg-slate-50/60 p-3">
+      <ol className="max-h-80 space-y-2 overflow-y-auto">
         {route.checkpoints.map((checkpoint) => {
           const risk = checkpoint.risk;
           const title =

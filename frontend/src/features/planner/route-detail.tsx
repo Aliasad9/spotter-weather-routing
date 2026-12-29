@@ -21,7 +21,7 @@ export function RouteDetail({
   const isRecommended = selected.id === recommended.id;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+    <section>
       <h3 className="text-sm font-semibold text-slate-900">
         {isRecommended
           ? `Why Option ${selected.rank} is recommended`
@@ -71,7 +71,7 @@ export function RouteDetail({
         </>
       )}
 
-      <div className="mt-3 border-t border-slate-100 pt-3">
+      <div className="mt-3 border-t border-slate-200/80 pt-3">
         <p className="text-xs font-medium text-slate-600">Risk mix on this route</p>
         <div className="mt-1.5">
           <RiskBar summary={selected.summary} />

@@ -176,7 +176,7 @@ export function RouteResults({
       />
 
       <Disclosure title="How routes are ranked" meta="5 ranking rules">
-        <RankingExplainer className="px-4 py-3" />
+        <RankingExplainer className="py-3" />
       </Disclosure>
 
       <CheckpointEvidence route={selected} timeZone={plan.departure.timezone} />

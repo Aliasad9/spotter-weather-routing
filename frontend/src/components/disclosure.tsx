@@ -16,10 +16,8 @@ export function Disclosure({
   className = "",
 }: DisclosureProps) {
   return (
-    <details
-      className={`group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:border-slate-300 open:border-slate-300 open:shadow-sm ${className}`}
-    >
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 [&::-webkit-details-marker]:hidden">
+    <details className={`group ${className}`}>
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 border-b border-slate-200/80 px-1 py-2.5 transition hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="block text-sm font-semibold text-slate-900">
             {title}
@@ -42,7 +40,7 @@ export function Disclosure({
           />
         </span>
       </summary>
-      <div className="border-t border-slate-100">{children}</div>
+      <div className="border-b border-slate-200/80 px-1 pb-3">{children}</div>
     </details>
   );
 }
