@@ -88,9 +88,6 @@ pnpm --filter @spotter/web test
 pnpm --filter @spotter/web build
 ```
 
-CI runs the same checks in `.github/workflows/ci.yml` for pushes to `main` and
-pull requests.
-
 ## Project structure
 
 ```
