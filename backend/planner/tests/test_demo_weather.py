@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
 from planner.domain.route_types import Coordinate
@@ -16,8 +16,8 @@ def test_demo_forecast_is_hourly_aligned_and_deterministic() -> None:
 
     assert len(series) == 2
     assert len(series[0]) == 72
-    assert series[0][0][0] == datetime(2026, 12, 29, tzinfo=timezone.utc)
-    assert series[0][-1][0] == datetime(2026, 12, 31, 23, tzinfo=timezone.utc)
+    assert series[0][0][0] == datetime(2026, 12, 29, tzinfo=UTC)
+    assert series[0][-1][0] == datetime(2026, 12, 31, 23, tzinfo=UTC)
     assert series == client.hourly_forecast(points, start_date=START, end_date=END)
     assert series[0] != series[1]
 

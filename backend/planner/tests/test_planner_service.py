@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
 from planner.domain.errors import (
@@ -92,7 +92,7 @@ def test_plan_trip_rejects_mismatched_weather_series_count() -> None:
 
 
 def test_plan_trip_rejects_departure_whose_heatmap_exceeds_forecast() -> None:
-    late_now = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)
+    late_now = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
     ors = FakeRouting([make_path("raw-1", 50.0, 60.0)])
     weather = FakeWeather(CALM)
     request = PlanRequest(

@@ -175,7 +175,7 @@ export function RouteResults({
         onSelectRecommended={() => onSelectRoute(recommended.id)}
       />
 
-      <Disclosure title="How routes are ranked" meta="5 ranking rules">
+      <Disclosure title="How routes are ranked" meta="4 ranking rules">
         <RankingExplainer className="py-3" />
       </Disclosure>
 

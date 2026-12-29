@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from planner.domain.errors import DepartureOutOfRange, InvalidTripInput
@@ -10,7 +10,7 @@ from planner.services.departure import (
 )
 
 DENVER = Coordinate(39.7392, -104.9903)
-NOW = datetime(2026, 12, 29, 16, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 29, 16, 0, tzinfo=UTC)
 
 
 def test_finds_denver_timezone() -> None:
@@ -22,14 +22,14 @@ def test_blank_departure_defaults_to_next_whole_local_hour() -> None:
 
     assert resolved.timezone_name == "America/Denver"
     assert resolved.local_naive == datetime(2026, 12, 29, 10, 0)
-    assert resolved.utc == datetime(2026, 12, 29, 17, 0, tzinfo=timezone.utc)
+    assert resolved.utc == datetime(2026, 12, 29, 17, 0, tzinfo=UTC)
 
 
 def test_local_departure_is_interpreted_in_origin_timezone() -> None:
     resolved = resolve_departure("2026-12-29T09:30", DENVER, NOW)
 
     assert resolved.local_naive == datetime(2026, 12, 29, 9, 30)
-    assert resolved.utc == datetime(2026, 12, 29, 16, 30, tzinfo=timezone.utc)
+    assert resolved.utc == datetime(2026, 12, 29, 16, 30, tzinfo=UTC)
 
 
 def test_past_departure_is_rejected() -> None:
@@ -38,7 +38,7 @@ def test_past_departure_is_rejected() -> None:
 
 
 def test_departure_beyond_window_is_rejected() -> None:
-    too_far = (NOW + timedelta(days=12)).astimezone(timezone.utc)
+    too_far = (NOW + timedelta(days=12)).astimezone(UTC)
     local = too_far.astimezone(__import__("zoneinfo").ZoneInfo("America/Denver"))
     raw = local.strftime("%Y-%m-%dT%H:%M")
 
@@ -57,14 +57,14 @@ def test_offset_aware_input_is_rejected() -> None:
 
 
 def test_nonexistent_dst_time_is_rejected() -> None:
-    spring_forward_morning = datetime(2026, 3, 8, 12, 0, tzinfo=timezone.utc)
+    spring_forward_morning = datetime(2026, 3, 8, 12, 0, tzinfo=UTC)
 
     with pytest.raises(InvalidTripInput):
         resolve_departure("2026-03-08T02:30", DENVER, spring_forward_morning)
 
 
 def test_forecast_range_covers_end_date_and_extra_hour() -> None:
-    departure = datetime(2026, 12, 29, 16, 30, tzinfo=timezone.utc)
+    departure = datetime(2026, 12, 29, 16, 30, tzinfo=UTC)
     end = departure + timedelta(hours=48)
 
     start_date, end_date = forecast_date_range(departure, end, NOW)
@@ -76,8 +76,8 @@ def test_forecast_range_covers_end_date_and_extra_hour() -> None:
 def test_forecast_range_rejects_past_start_date() -> None:
     with pytest.raises(DepartureOutOfRange):
         forecast_date_range(
-            datetime(2026, 12, 28, 23, 0, tzinfo=timezone.utc),
-            datetime(2026, 12, 29, 2, 0, tzinfo=timezone.utc),
+            datetime(2026, 12, 28, 23, 0, tzinfo=UTC),
+            datetime(2026, 12, 29, 2, 0, tzinfo=UTC),
             NOW,
         )
 

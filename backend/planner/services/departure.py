@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from timezonefinder import TimezoneFinder
@@ -38,7 +38,7 @@ def resolve_departure(
         local_naive = _parse_local_departure(departure_local)
         local_aware = _attach_origin_timezone(local_naive, origin_zone)
 
-    departure_utc = local_aware.astimezone(timezone.utc)
+    departure_utc = local_aware.astimezone(UTC)
     _validate_departure_window(departure_utc, now_utc)
 
     return ResolvedDeparture(
@@ -91,7 +91,7 @@ def _parse_local_departure(raw: str) -> datetime:
 
 def _attach_origin_timezone(local_naive: datetime, origin_zone: ZoneInfo) -> datetime:
     local_aware = local_naive.replace(tzinfo=origin_zone)
-    roundtrip = local_aware.astimezone(timezone.utc).astimezone(origin_zone)
+    roundtrip = local_aware.astimezone(UTC).astimezone(origin_zone)
     if roundtrip.replace(tzinfo=None) != local_naive:
         raise InvalidTripInput(
             "That departure time does not exist in the origin timezone "

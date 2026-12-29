@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from planner.domain.errors import InvalidTripInput
@@ -9,7 +9,7 @@ from planner.domain.sampling import (
     sample_route,
 )
 
-DEPARTURE = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
+DEPARTURE = datetime(2026, 12, 29, 12, 0, tzinfo=UTC)
 
 
 def north_route(distance_mi: float, duration_min: float) -> RoutePath:

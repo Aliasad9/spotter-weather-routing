@@ -1,9 +1,9 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from planner.domain.route_types import Coordinate, Place, RoutePath
 from planner.domain.weather import WeatherReading
 
-NOW = datetime(2026, 12, 29, 16, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 29, 16, 0, tzinfo=UTC)
 ORIGIN = Place(label="Denver, CO", lat=39.7392, lon=-104.9903)
 DESTINATION = Place(label="Kansas City, MO", lat=39.0997, lon=-94.5786)
 
@@ -48,10 +48,8 @@ class FakeWeather:
                 "end_date": end_date,
             }
         )
-        start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
-        end = datetime(
-            end_date.year, end_date.month, end_date.day, tzinfo=timezone.utc
-        ) + timedelta(days=1)
+        start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=UTC)
+        end = datetime(end_date.year, end_date.month, end_date.day, tzinfo=UTC) + timedelta(days=1)
         series = []
         timestamp = start
         while timestamp < end:

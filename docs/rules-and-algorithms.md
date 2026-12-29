@@ -52,27 +52,26 @@ alongside base `wind` risk so the UI can explain overrides.
 
 ## Recommendation ranking
 
-Routes are ranked lexicographically by:
+Routes are ranked lexicographically by the brief's four preferences:
 
-1. `no_travel_miles` ascending
-2. `severe_miles` ascending
-3. `high_miles` ascending
-4. distance-weighted average risk score ascending, with
+1. `severe_miles` ascending
+2. `high_miles` ascending
+3. distance-weighted average risk score ascending, with
    Low = 0, Moderate = 1, High = 2, Severe = 3, No Travel = 4
-5. route duration ascending
-6. route id ascending (deterministic final tiebreak)
+4. route duration ascending
+5. route id ascending (deterministic final tiebreak)
 
-`severe_miles` excludes No-Travel miles (those are counted separately).
-Any route with No-Travel miles ranks below every route without them. If all
-routes contain No-Travel miles, the least-risky route is still recommended
-with a warning: "No route avoids No Travel conditions. Showing the least risky
-option."
+`severe_miles` excludes No-Travel miles; No-Travel miles are reported separately
+in summaries and in `avg_risk`. If every route contains No-Travel miles, the
+least-risky route is still recommended with the warning: "No route avoids No
+Travel conditions. Showing the least risky option." If only the recommended
+route has No-Travel miles, a note says so.
 
-Recommendation reasons are generated from the winning route's summary:
-zero/fewest No-Travel, Severe, and High-risk miles, lowest average risk, and
-shortest travel time when it is the fastest (within floating tolerance).
-Ranking comparisons round miles to 6 decimals and average risk to 9 decimals
-to avoid floating-point noise breaking ties.
+Recommendation reasons are only emitted when true versus every other route:
+zero/fewest Severe miles, zero/fewest High-risk miles, lowest average risk, and
+shortest travel time (within floating tolerance). Ranking comparisons round
+miles to 6 decimals and average risk to 9 decimals to avoid floating-point
+noise breaking ties.
 
 ## Heatmap
 

@@ -51,9 +51,17 @@ Set these in the Vercel project (or with `vercel env add`):
 | `ORS_BASE_URL` | Optional; defaults to `https://api.heigit.org` (the current ORS host) |
 | `DJANGO_DEBUG` | `0` or omit; startup fails if `1` with `VERCEL_ENV=production` |
 | `DJANGO_ALLOWED_HOSTS` | Set explicitly to the production host (e.g. `spotter-route-green.vercel.app`); defaults to `localhost,127.0.0.1,.vercel.app` |
+| `WEATHER_PROVIDER` | `live` (default, Open-Meteo) or `demo` (synthetic local forecasts). Currently set to `demo` in Vercel Production while the Open-Meteo daily quota resets; set to `live` for real forecasts. |
 
 Open-Meteo needs no key. Do not set `VITE_*` secrets; none are needed because
-the frontend calls relative `/api/*` paths.
+the frontend calls relative `/api/*` paths. See
+[Rate limits and weather providers](rate-limits-and-providers.md) for upstream
+quotas, cache/retry behaviour, and API throttle limits.
+
+The GitHub repository's default branch and Vercel's Production Branch are both
+`main`; pushes to `main` trigger production deployments and other branches
+create preview deployments. `DJANGO_DEBUG=1` in `.env.example` is for local
+development only — never copy it into production env.
 
 ## Security settings
 
@@ -82,8 +90,10 @@ npx vercel@latest --prod
 
 ### Option B — Git integration
 
-Push the repository to GitHub, import it in Vercel, keep the project root at
-the repository root, add the environment variables, and deploy.
+Push the repository to GitHub (`main` branch), connect the repository in the
+Vercel dashboard, keep the project root at the repository root, set the
+environment variables above, and deploy. Vercel's Git integration automatically
+builds production on pushes to `main` and previews for other branches.
 
 ### Local Vercel check
 
@@ -134,9 +144,10 @@ Django + Vite dev servers for day-to-day development.
 
 ## Operational notes
 
-- Server-side caching is not shared across function instances; the heatmap
-  corridor cap (250 grid cells) and batched Open-Meteo requests keep quota use
-  bounded.
+- Server-side caching and DRF throttles use LocMem and are not shared across
+  function instances; the heatmap corridor cap (250 grid cells) and batched
+  Open-Meteo requests keep quota use bounded. Add Vercel WAF or a shared cache
+  for global limits.
 - `timezonefinder` ships offline timezone polygons; no network lookup is
   needed for origin timezone resolution.
 - Rotate `ORS_API_KEY` if exposed, and set a Vercel spending limit.

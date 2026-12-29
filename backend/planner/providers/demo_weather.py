@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from planner.domain.route_types import Coordinate
 from planner.domain.weather import WeatherReading, WeatherSeries
 
-EPOCH = datetime(2020, 1, 1, tzinfo=timezone.utc)
+EPOCH = datetime(2020, 1, 1, tzinfo=UTC)
 HOUR = timedelta(hours=1)
 
 
@@ -24,10 +24,8 @@ class DemoWeatherClient:
         if end_date < start_date:
             raise ValueError("Forecast end date cannot precede start date.")
 
-        start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
-        end = datetime(
-            end_date.year, end_date.month, end_date.day, tzinfo=timezone.utc
-        ) + timedelta(days=1)
+        start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=UTC)
+        end = datetime(end_date.year, end_date.month, end_date.day, tzinfo=UTC) + timedelta(days=1)
         times: list[datetime] = []
         timestamp = start
         while timestamp < end:

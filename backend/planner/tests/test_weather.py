@@ -1,10 +1,10 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from planner.domain.errors import InvalidWeatherReading, WeatherDataUnavailable
 from planner.domain.weather import WeatherReading, interpolate_reading
 
-START = datetime(2026, 12, 29, 8, tzinfo=timezone.utc)
+START = datetime(2026, 12, 29, 8, tzinfo=UTC)
 
 
 def make_series() -> tuple:

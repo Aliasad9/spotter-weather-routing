@@ -22,11 +22,13 @@ Vite frontend, so the browser only makes same-origin requests (no CORS).
 ## Backend layout
 
 - `planner/domain/` — dependency-free rules and algorithms; no Django or HTTP.
-  - `risk.py` — thresholds, load overrides, `RiskAssessment`; risk levels carry
-    labels, color-vision-aware colors, and short letter codes (L/M/H/S/X).
+  - `risk.py` — thresholds, load overrides, `RiskAssessment`; `RiskLevel`
+    slugs are shared with the frontend, which owns labels, colors, and letter
+    codes (L/M/H/S/X).
   - `weather.py` — normalized reading type and hourly interpolation.
   - `sampling.py` — haversine distances, checkpoint placement, ETAs.
-  - `recommendation.py` — summaries, lexicographic ranking, reasons, warning.
+  - `recommendation.py` — summaries, lexicographic ranking (Severe, High,
+    average risk, duration), truthful reasons, and No-Travel warnings.
   - `corridor.py` — regular corridor grid over the union of routes, clipped
     to a 25-mile buffer and capped at 250 cells.
   - `assessment_types.py`, `route_types.py`, `errors.py` — typed contracts.
@@ -49,7 +51,9 @@ Vite frontend, so the browser only makes same-origin requests (no CORS).
   - `heatmap.py` — 49 hourly risk layers for every corridor grid cell.
   - `geocoding.py` — search results with timezone labels.
 - `planner/api/` — DRF views, input serializers, response builders, consistent
-  error envelope, client factories.
+  error envelope, scoped throttles (`throttles.py`), client factories.
+  `make_weather_client()` selects `live` (Open-Meteo, cached) or `demo`
+  (deterministic local forecasts) from `WEATHER_PROVIDER`.
 - `planner/tests/` — boundary-heavy unit tests, provider contract tests using
   `httpx.MockTransport`, service tests with fakes, and API tests via Django's
   test client.
@@ -58,85 +62,9 @@ Production has no database, sessions, admin, static-files app, or migrations.
 `DATABASES = {}`; `DJANGO_SECRET_KEY` is required when `DJANGO_DEBUG` is not
 `1`. Django is served as a WSGI function via `config.wsgi:application`.
 
-## API endpoints
+## API
 
-All responses are JSON. Errors share one envelope:
-
-```json
-{ "error": { "code": "route_not_found", "message": "…", "fields": { "q": ["…"] } } }
-```
-
-### `GET /api/health`
-
-`200 {"status":"ok"}`.
-
-### `GET /api/geocode?q=<text>`
-
-Returns up to five candidates from ORS with `label`, `lat`, `lon`, `layer`,
-and `timezone`. Blank or overlong queries return `400 validation_error`.
-
-### `POST /api/plan`
-
-Request:
-
-```json
-{
-  "origin": { "label": "Denver, CO", "lat": 39.7392, "lon": -104.9903 },
-  "destination": { "label": "Kansas City, MO", "lat": 39.0997, "lon": -94.5786 },
-  "departure_local": null,
-  "load_lb": 42000,
-  "interval_mi": 25
-}
-```
-
-- `departure_local` is optional naive origin-local ISO time (`YYYY-MM-DDTHH:MM`).
-  Blank/null means the next whole hour in the origin timezone.
-- `interval_mi` must be 10, 25, or 50.
-
-Response includes:
-
-- resolved `origin`, `destination`, `departure` (`local`, `utc`, `timezone`),
-  `load_lb`, `interval_mi`;
-- `routes[]` sorted by rank with `id`, `rank`, `recommended`, GeoJSON
-  `geometry` (`LineString`, `[lon, lat]`), `checkpoints[]` and `summary`;
-- per checkpoint: `index`, `lat`, `lon`, `distance_mi`, `segment_miles`,
-  `eta_utc`, `weather` (`wind_mph`, `rain_in_hr`, `snow_in_hr`), and `risk`
-  (`wind`, `wind_adjusted`, `rain`, `snow`, `overall`, `load_rule`);
-- `summary`: distance, duration, arrival, miles per risk level, `avg_risk`;
-- `recommendation`: `route_id`, `reasons[]`, nullable `warning`;
-- `corridor`: `{ grid, cells[] }` describing the regular corridor grid
-  (`west`, `east`, `south`, `north`, `rows`, `cols`, `buffer_miles`) and its
-  in-corridor cells (`row`, `col`, `lat`, `lon`).
-
-### `POST /api/heatmap`
-
-Request:
-
-```json
-{
-  "corridor": {
-    "grid": {
-      "west": -118.9, "east": -111.4, "south": 32.9, "north": 35.4,
-      "rows": 10, "cols": 24, "buffer_miles": 25
-    },
-    "cells": [{ "row": 0, "col": 0, "lat": 33.0, "lon": -118.5 }]
-  },
-  "departure_utc": "2026-12-29T17:00:00Z",
-  "load_lb": 42000
-}
-```
-
-Accepts 1–250 unique cells inside the grid bounds. Returns the same `grid`,
-`hours[]` (49 aware UTC timestamps, departure hour 0 through hour 48) and
-`cells[]` with `row`, `col`, and `risk` as 49 integers 0–4.
-
-### Error statuses
-
-- `400`: validation errors, invalid trip input, departure window violations.
-- `422 route_not_found`: ORS found no truck route.
-- `502`: upstream unavailable, unexpected provider response, or weather
-  forecast does not cover a requested instant.
-- `503 provider_not_configured` / `provider_rate_limited`.
+See [API reference](api.md) for endpoints, payloads, and error statuses.
 
 ## Frontend layout
 
@@ -159,8 +87,8 @@ Accepts 1–250 unique cells inside the grid bounds. Returns the same `grid`,
 ## Map and heatmap performance
 
 - MapLibre WebGL renders route lines and checkpoint circles in dedicated
-  GeoJSON sources; changing the selected route updates feature properties
-  rather than rebuilding the map.
+  GeoJSON sources; changing the selected route refreshes those sources with
+  the new selection flags and popup bindings.
 - The heatmap is a transparent Web Mercator raster canvas attached as a
   MapLibre canvas source (rendered with linear resampling under the routes).
   Cells are bilinearly interpolated across the corridor grid, with a
@@ -169,7 +97,7 @@ Accepts 1–250 unique cells inside the grid bounds. Returns the same `grid`,
   buffered route union. No blurred point discs are used.
 - Checkpoints are selected-route-only interactive targets; risk markers carry
   L/M/H/S/X letter codes on the selected route, duplicated in the legend,
-  badges, and evidence list so risk is never conveyed by color alone.
+  badges, and evidence key so risk is not conveyed by color alone.
 - All 49 hours arrive in one `/api/heatmap` response. The slider redraws the
   raster pixels client-side from precomputed grid values; no network requests
   happen while scrubbing or playing.
@@ -186,8 +114,15 @@ Accepts 1–250 unique cells inside the grid bounds. Returns the same `grid`,
 - API keys stay server-side (`ORS_API_KEY` read from env). The frontend never
   sees provider credentials.
 - Provider timeouts, connect errors, 401/403, 429, 5xx, and 400/404 are mapped
-  to explicit user-safe errors; unexpected failures are not disguised as
-  success.
+  to explicit user-safe errors. Alternative-route candidates that fail after
+  the direct route succeeds are skipped, so fewer than three routes may be
+  returned. See [Rate limits and weather providers](rate-limits-and-providers.md).
+- Live weather and route results are cached in LocMem with TTLs; per-IP API
+  throttles protect the public endpoints.
+- Production startup fails if `DJANGO_DEBUG=1` under `VERCEL_ENV=production`.
+  `CsrfViewMiddleware` and `XFrameOptionsMiddleware` are enabled, and
+  `CSRF_COOKIE_SECURE` is on when debug is off. HTTPS/HSTS are provided by
+  Vercel.
 - Inputs are validated at both boundaries: DRF serializers and domain checks
   server-side; runtime response parsers and form validation client-side.
 - No persistence of user data beyond browser `localStorage` for form inputs.

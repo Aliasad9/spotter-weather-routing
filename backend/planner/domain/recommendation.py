@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import replace
 
 from planner.domain.assessment_types import (
@@ -13,6 +14,7 @@ from planner.domain.risk import RiskLevel
 from planner.domain.route_types import RoutePath
 
 NO_TRAVEL_WARNING = "No route avoids No Travel conditions. Showing the least risky option."
+NO_TRAVEL_NOTE = "Recommended route still has No Travel miles."
 
 
 def summarize_route(path: RoutePath, checkpoints: tuple[CheckpointAssessment, ...]) -> RouteSummary:
@@ -57,17 +59,24 @@ def rank_routes(
     recommendation = Recommendation(
         route_id=top.route_id,
         reasons=_build_reasons(top, ranked[1:]),
-        warning=(NO_TRAVEL_WARNING if top.summary.no_travel_miles > 0 else None),
+        warning=_warning(ranked),
     )
 
     return ranked, recommendation
 
 
-def _rank_key(plan: RoutePlan) -> tuple[float, float, float, float, float, str]:
+def _warning(ranked: tuple[RoutePlan, ...]) -> str | None:
+    if all(route.summary.no_travel_miles > 0 for route in ranked):
+        return NO_TRAVEL_WARNING
+    if ranked[0].summary.no_travel_miles > 0:
+        return NO_TRAVEL_NOTE
+    return None
+
+
+def _rank_key(plan: RoutePlan) -> tuple[float, float, float, float, str]:
     summary = plan.summary
 
     return (
-        round(summary.no_travel_miles, 6),
         round(summary.severe_miles, 6),
         round(summary.high_miles, 6),
         round(summary.avg_risk, 9),
@@ -78,18 +87,21 @@ def _rank_key(plan: RoutePlan) -> tuple[float, float, float, float, float, str]:
 
 def _build_reasons(top: RoutePlan, others: tuple[RoutePlan, ...]) -> tuple[str, ...]:
     summary = top.summary
-    reasons = [
-        _miles_reason("No-Travel", summary.no_travel_miles),
-        _miles_reason("Severe", summary.severe_miles),
-        _miles_reason("High-risk", summary.high_miles),
-        f"Lowest average risk score: {summary.avg_risk:.2f}",
-    ]
-
-    fastest = all(summary.duration_min <= other.path.duration_min + 1e-9 for other in others)
-    if fastest:
+    reasons: list[str] = []
+    if _leads(summary.severe_miles, (other.summary.severe_miles for other in others), 6):
+        reasons.append(_miles_reason("Severe", summary.severe_miles))
+    if _leads(summary.high_miles, (other.summary.high_miles for other in others), 6):
+        reasons.append(_miles_reason("High-risk", summary.high_miles))
+    if _leads(summary.avg_risk, (other.summary.avg_risk for other in others), 9):
+        reasons.append(f"Lowest average risk score: {summary.avg_risk:.2f}")
+    if all(summary.duration_min <= other.path.duration_min + 1e-9 for other in others):
         reasons.append(f"Shortest travel time: {format_duration(summary.duration_min)}")
 
-    return tuple(reasons)
+    return tuple(reasons) or (f"Lowest risk score: {summary.avg_risk:.2f}",)
+
+
+def _leads(value: float, others: Iterable[float], digits: int) -> bool:
+    return all(round(value, digits) <= round(other, digits) for other in others)
 
 
 def _miles_reason(label: str, miles: float) -> str:

@@ -1,63 +1,13 @@
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 import pytest
-from planner.domain.assessment_types import (
-    CheckpointAssessment,
-    RoutePlan,
-)
 from planner.domain.recommendation import (
+    NO_TRAVEL_NOTE,
     NO_TRAVEL_WARNING,
     rank_routes,
-    summarize_route,
 )
-from planner.domain.risk import RiskAssessment, RiskLevel
-from planner.domain.route_types import Coordinate, RoutePath, SampledCheckpoint
-from planner.domain.weather import WeatherReading
-
-START = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
-NEUTRAL_WEATHER = WeatherReading(wind_mph=0.0, rain_in_hr=0.0, snow_in_hr=0.0)
-
-
-def assessment(risk: RiskLevel, segment: float, index: int) -> CheckpointAssessment:
-    checkpoint = SampledCheckpoint(
-        index=index,
-        coordinate=Coordinate(40.0, -105.0),
-        distance_mi=float(index),
-        segment_miles=segment,
-        eta=START + timedelta(hours=index),
-    )
-    risk_assessment = RiskAssessment(
-        wind_base=risk,
-        wind_adjusted=risk,
-        rain=RiskLevel.LOW,
-        snow=RiskLevel.LOW,
-        overall=risk,
-    )
-
-    return CheckpointAssessment(
-        checkpoint=checkpoint, weather=NEUTRAL_WEATHER, risk=risk_assessment
-    )
-
-
-def plan(route_id: str, segments: list[tuple[RiskLevel, float]], duration: float) -> RoutePlan:
-    checkpoints = tuple(
-        assessment(risk, segment, index) for index, (risk, segment) in enumerate(segments)
-    )
-    path = RoutePath(
-        route_id=route_id,
-        coordinates=(Coordinate(40.0, -105.0), Coordinate(41.0, -105.0)),
-        distance_mi=sum(segment for _, segment in segments) or 1.0,
-        duration_min=duration,
-    )
-
-    return RoutePlan(
-        route_id=route_id,
-        rank=0,
-        recommended=False,
-        path=path,
-        checkpoints=checkpoints,
-        summary=summarize_route(path, checkpoints),
-    )
+from planner.domain.risk import RiskLevel
+from recommendation_fakes import START, plan
 
 
 def test_summary_counts_miles_by_risk_and_distance_weighted_average() -> None:
@@ -82,45 +32,68 @@ def test_summary_counts_miles_by_risk_and_distance_weighted_average() -> None:
     assert summary.arrival_utc == START + timedelta(hours=3)
 
 
-def test_ranks_fewest_no_travel_miles_first() -> None:
+def test_ranks_fewer_severe_miles_before_no_travel_miles() -> None:
     clean = plan("clean", [(RiskLevel.LOW, 0.0), (RiskLevel.SEVERE, 100.0)], 100.0)
     blocked = plan("blocked", [(RiskLevel.LOW, 0.0), (RiskLevel.NO_TRAVEL, 1.0)], 50.0)
 
     ranked, recommendation = rank_routes((blocked, clean))
 
-    assert [route.route_id for route in ranked] == ["clean", "blocked"]
+    assert [route.route_id for route in ranked] == ["blocked", "clean"]
     assert ranked[0].recommended is True
     assert ranked[0].rank == 1
-    assert recommendation.route_id == "clean"
-    assert recommendation.warning is None
+    assert recommendation.route_id == "blocked"
+    assert recommendation.warning == NO_TRAVEL_NOTE
 
 
 def test_ranks_fewest_severe_then_high_then_avg_risk_then_duration() -> None:
     a = plan(
         "a",
-        [(RiskLevel.LOW, 0.0), (RiskLevel.SEVERE, 10.0), (RiskLevel.HIGH, 0.0)],
+        [
+            (RiskLevel.LOW, 0.0),
+            (RiskLevel.SEVERE, 10.0),
+            (RiskLevel.HIGH, 0.0),
+            (RiskLevel.LOW, 20.0),
+        ],
         90.0,
     )
     b = plan(
         "b",
-        [(RiskLevel.LOW, 0.0), (RiskLevel.SEVERE, 5.0), (RiskLevel.HIGH, 30.0)],
+        [
+            (RiskLevel.LOW, 0.0),
+            (RiskLevel.SEVERE, 5.0),
+            (RiskLevel.HIGH, 0.0),
+            (RiskLevel.HIGH, 30.0),
+        ],
         120.0,
     )
     c = plan(
         "c",
-        [(RiskLevel.LOW, 0.0), (RiskLevel.HIGH, 5.0), (RiskLevel.MODERATE, 20.0)],
+        [
+            (RiskLevel.LOW, 0.0),
+            (RiskLevel.HIGH, 0.0),
+            (RiskLevel.HIGH, 10.0),
+            (RiskLevel.HIGH, 20.0),
+        ],
         180.0,
     )
 
     ranked, _ = rank_routes((a, b, c))
 
     assert [route.route_id for route in ranked] == ["c", "b", "a"]
+    assert ranked[0].summary.severe_miles < ranked[1].summary.severe_miles
+    assert ranked[1].summary.severe_miles < ranked[2].summary.severe_miles
 
 
 def test_ties_use_duration_then_route_id() -> None:
-    slow = plan("slow", [(RiskLevel.LOW, 0.0), (RiskLevel.LOW, 50.0)], 120.0)
-    fast = plan("fast", [(RiskLevel.LOW, 0.0), (RiskLevel.LOW, 50.0)], 80.0)
-    fast_alt = plan("fast-alt", [(RiskLevel.LOW, 0.0), (RiskLevel.LOW, 50.0)], 80.0)
+    segments = [
+        (RiskLevel.LOW, 0.0),
+        (RiskLevel.LOW, 25.0),
+        (RiskLevel.LOW, 25.0),
+        (RiskLevel.LOW, 25.0),
+    ]
+    slow = plan("slow", segments, 120.0)
+    fast = plan("fast", segments, 80.0)
+    fast_alt = plan("fast-alt", segments, 80.0)
 
     ranked, _ = rank_routes((slow, fast_alt, fast))
 
@@ -128,8 +101,26 @@ def test_ties_use_duration_then_route_id() -> None:
 
 
 def test_all_no_travel_routes_emit_warning() -> None:
-    first = plan("first", [(RiskLevel.LOW, 0.0), (RiskLevel.NO_TRAVEL, 5.0)], 60.0)
-    second = plan("second", [(RiskLevel.LOW, 0.0), (RiskLevel.NO_TRAVEL, 20.0)], 60.0)
+    first = plan(
+        "first",
+        [
+            (RiskLevel.LOW, 0.0),
+            (RiskLevel.LOW, 1.0),
+            (RiskLevel.SEVERE, 1.0),
+            (RiskLevel.NO_TRAVEL, 2.0),
+        ],
+        60.0,
+    )
+    second = plan(
+        "second",
+        [
+            (RiskLevel.LOW, 0.0),
+            (RiskLevel.LOW, 1.0),
+            (RiskLevel.SEVERE, 2.0),
+            (RiskLevel.NO_TRAVEL, 3.0),
+        ],
+        70.0,
+    )
 
     ranked, recommendation = rank_routes((first, second))
 
@@ -138,12 +129,58 @@ def test_all_no_travel_routes_emit_warning() -> None:
 
 
 def test_reasons_describe_recommended_route_highlights() -> None:
-    best = plan("best", [(RiskLevel.LOW, 0.0), (RiskLevel.LOW, 100.0)], 95.0)
-    other = plan("other", [(RiskLevel.LOW, 0.0), (RiskLevel.LOW, 100.0)], 110.0)
+    best_segments = [
+        (RiskLevel.LOW, 0.0),
+        (RiskLevel.LOW, 25.0),
+        (RiskLevel.LOW, 25.0),
+        (RiskLevel.LOW, 25.0),
+    ]
+    other_segments = [
+        (RiskLevel.LOW, 0.0),
+        (RiskLevel.HIGH, 25.0),
+        (RiskLevel.LOW, 25.0),
+        (RiskLevel.LOW, 25.0),
+    ]
+    best = plan("best", best_segments, 95.0)
+    other = plan("other", other_segments, 110.0)
 
     _, recommendation = rank_routes((other, best))
 
-    assert "Zero No-Travel miles" in recommendation.reasons
     assert "Zero Severe miles" in recommendation.reasons
+    assert "Zero High-risk miles" in recommendation.reasons
     assert "Lowest average risk score: 0.00" in recommendation.reasons
     assert "Shortest travel time: 1h 35m" in recommendation.reasons
+    assert not any("No-Travel" in reason for reason in recommendation.reasons)
+
+
+def test_reasons_do_not_claim_metrics_the_winner_does_not_lead() -> None:
+    winner = plan(
+        "winner",
+        [
+            (RiskLevel.LOW, 0.0),
+            (RiskLevel.HIGH, 25.0),
+            (RiskLevel.HIGH, 25.0),
+            (RiskLevel.HIGH, 25.0),
+            (RiskLevel.HIGH, 25.0),
+        ],
+        100.0,
+    )
+    other = plan(
+        "other",
+        [
+            (RiskLevel.LOW, 0.0),
+            (RiskLevel.SEVERE, 20.0),
+            (RiskLevel.LOW, 30.0),
+            (RiskLevel.LOW, 30.0),
+            (RiskLevel.LOW, 20.0),
+        ],
+        80.0,
+    )
+
+    ranked, recommendation = rank_routes((other, winner))
+
+    assert ranked[0].route_id == "winner"
+    assert "Zero Severe miles" in recommendation.reasons
+    assert not any("High-risk" in reason for reason in recommendation.reasons)
+    assert not any("average risk" in reason for reason in recommendation.reasons)
+    assert not any("Shortest travel time" in reason for reason in recommendation.reasons)

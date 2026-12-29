@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
@@ -35,7 +35,7 @@ class CountingWeather:
         if self.fail_first:
             self.fail_first = False
             raise ProviderRateLimited("limit", service="weather")
-        timestamp = datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
+        timestamp = datetime(start_date.year, start_date.month, start_date.day, tzinfo=UTC)
         reading = WeatherReading(wind_mph=10.0, rain_in_hr=0.0, snow_in_hr=0.0)
         return [((timestamp, reading),) for _ in points]
 

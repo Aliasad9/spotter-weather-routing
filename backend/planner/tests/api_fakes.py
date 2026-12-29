@@ -1,11 +1,11 @@
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from planner.domain.route_types import Coordinate, RoutePath
 from planner.domain.weather import WeatherReading
 from planner.providers.ors import GeocodeCandidate
 
-NOW = datetime(2026, 12, 29, 16, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 29, 16, 0, tzinfo=UTC)
 
 
 class FakeRouting:
@@ -55,10 +55,8 @@ class FakeWeather:
         self.reading = reading or WeatherReading(wind_mph=20.0, rain_in_hr=0.0, snow_in_hr=0.0)
 
     def hourly_forecast(self, points, *, start_date: date, end_date: date):
-        start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
-        end = datetime(
-            end_date.year, end_date.month, end_date.day, tzinfo=timezone.utc
-        ) + timedelta(days=1)
+        start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=UTC)
+        end = datetime(end_date.year, end_date.month, end_date.day, tzinfo=UTC) + timedelta(days=1)
         series = []
         timestamp = start
         while timestamp < end:

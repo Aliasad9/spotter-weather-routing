@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from planner.domain.assessment_types import (
     CheckpointAssessment,
@@ -46,7 +46,7 @@ def plan_trip(
     weather: WeatherProvider,
     now_utc: datetime | None = None,
 ) -> PlannedTrip:
-    now = now_utc or datetime.now(timezone.utc)
+    now = now_utc or datetime.now(UTC)
     if now.tzinfo is None:
         raise ValueError("now_utc must be timezone-aware.")
 
