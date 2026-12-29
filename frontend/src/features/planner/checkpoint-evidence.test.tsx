@@ -18,7 +18,7 @@ describe("CheckpointEvidence", () => {
     expect(screen.getByText(/Checkpoint 1 · 25 mi from origin/)).toBeTruthy();
     expect(screen.getByText(/Load rule applied:/)).toBeTruthy();
     expect(screen.getByText(/ETA Dec 29, 10:30 AM MST/)).toBeTruthy();
-    expect(screen.getByText(/Covers previous 25 mi/)).toBeTruthy();
+    expect(screen.getByText(/Covers 25 mi around checkpoint/)).toBeTruthy();
     expect(screen.getAllByText("Wind")).toHaveLength(2);
     expect(screen.getAllByText("Rain")).toHaveLength(2);
     expect(screen.getAllByText("Snowfall")).toHaveLength(2);

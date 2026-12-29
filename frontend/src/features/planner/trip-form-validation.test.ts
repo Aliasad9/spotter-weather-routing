@@ -32,7 +32,7 @@ describe("validateDraft", () => {
     expect(result.errors.destination).toMatch(/destination/i);
   });
 
-  it("rejects missing, negative, non-numeric, and excessive load values", () => {
+  it("rejects missing, negative, and non-numeric load values and allows heavy loads", () => {
     expect(validateDraft(draft({ loadLb: "" }), OPTIONS).errors.loadLb).toMatch(
       /load weight/i,
     );
@@ -42,12 +42,9 @@ describe("validateDraft", () => {
     expect(validateDraft(draft({ loadLb: "abc" }), OPTIONS).errors.loadLb).toMatch(
       /load weight/i,
     );
-    expect(
-      validateDraft(draft({ loadLb: "90000" }), OPTIONS).errors.loadLb,
-    ).toMatch(/80,000/);
     expect(validateLoadLb("42,000")).toBeUndefined();
     expect(validateLoadLb("42,000.5")).toBeUndefined();
-    expect(validateLoadLb("80001")).toMatch(/80,000 lb or less/);
+    expect(validateLoadLb("120000")).toBeUndefined();
   });
 
   it("builds a payload without timezone fields and keeps departure local", () => {
@@ -86,13 +83,23 @@ describe("validateDraft", () => {
         .departureLocal,
     ).toMatch(/future/i);
     expect(
-      validateDraft(draft({ departureLocal: "2027-01-10T10:00" }), OPTIONS).errors
+      validateDraft(draft({ departureLocal: "2027-01-12T10:00" }), OPTIONS).errors
         .departureLocal,
-    ).toMatch(/next 11 days/i);
+    ).toMatch(/16-day forecast window/i);
     expect(
       validateDraft(draft({ departureLocal: "2026-02-30T10:00" }), OPTIONS).errors
         .departureLocal,
     ).toMatch(/valid departure/i);
+  });
+
+  it("rejects identical origin and destination", () => {
+    const result = validateDraft(
+      draft({ destination: { ...EXAMPLE_ORIGIN, timezone: "America/Denver" } }),
+      OPTIONS,
+    );
+
+    expect(result.payload).toBeNull();
+    expect(result.errors.destination).toMatch(/different places/i);
   });
 });
 

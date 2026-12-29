@@ -1,11 +1,12 @@
 import type { FeatureCollection, LineString, Point } from "geojson";
+import { formatDuration, formatMiles } from "../../domain/format";
 import { RISK_META, type RiskLevel } from "../../domain/risk";
 import type { TripPlan } from "../planner/planner-types";
 
 interface RouteFeatureProps {
   routeId: string;
-  selected: boolean;
   recommended: boolean;
+  label: string;
 }
 
 interface CheckpointFeatureProps {
@@ -13,21 +14,25 @@ interface CheckpointFeatureProps {
   checkpointIndex: number;
   risk: RiskLevel;
   riskCode: string;
-  selected: boolean;
+}
+
+interface EndpointFeatureProps {
+  role: "origin" | "destination";
+  label: string;
 }
 
 export function buildRoutesData(
   plan: TripPlan,
-  selectedRouteId: string | null,
 ): FeatureCollection<LineString, RouteFeatureProps> {
   return {
     type: "FeatureCollection",
     features: plan.routes.map((route) => ({
       type: "Feature",
+      id: route.id,
       properties: {
         routeId: route.id,
-        selected: route.id === selectedRouteId,
         recommended: route.recommended,
+        label: `Option ${route.rank} · ${formatDuration(route.summary.duration_min)} · ${formatMiles(route.summary.distance_mi)}`,
       },
       geometry: route.geometry,
     })),
@@ -36,7 +41,6 @@ export function buildRoutesData(
 
 export function buildCheckpointsData(
   plan: TripPlan,
-  selectedRouteId: string | null,
 ): FeatureCollection<Point, CheckpointFeatureProps> {
   const features: FeatureCollection<Point, CheckpointFeatureProps>["features"] = [];
 
@@ -44,12 +48,12 @@ export function buildCheckpointsData(
     for (const checkpoint of route.checkpoints) {
       features.push({
         type: "Feature",
+        id: `${route.id}:${checkpoint.index}`,
         properties: {
           routeId: route.id,
           checkpointIndex: checkpoint.index,
           risk: checkpoint.risk.overall,
           riskCode: RISK_META[checkpoint.risk.overall].code,
-          selected: route.id === selectedRouteId,
         },
         geometry: {
           type: "Point",
@@ -60,6 +64,32 @@ export function buildCheckpointsData(
   }
 
   return { type: "FeatureCollection", features };
+}
+
+export function buildEndpointsData(
+  plan: TripPlan,
+): FeatureCollection<Point, EndpointFeatureProps> {
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: { role: "origin", label: "Origin" },
+        geometry: {
+          type: "Point",
+          coordinates: [plan.origin.lon, plan.origin.lat],
+        },
+      },
+      {
+        type: "Feature",
+        properties: { role: "destination", label: "Destination" },
+        geometry: {
+          type: "Point",
+          coordinates: [plan.destination.lon, plan.destination.lat],
+        },
+      },
+    ],
+  };
 }
 
 export function emptyFeatureCollection(): FeatureCollection {

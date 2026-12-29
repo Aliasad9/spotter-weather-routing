@@ -1,13 +1,8 @@
-import {
-  MAX_DEPARTURE_AHEAD_DAYS,
-  validateDepartureLocal,
-} from "../../domain/departure-window";
+import { validateDepartureLocal } from "../../domain/departure-window";
 import type { FormDraft } from "./planner-form-storage";
 import type { IntervalMiles, PlanRequestPayload, Place } from "./planner-types";
 
 export const CHECKPOINT_INTERVALS: readonly IntervalMiles[] = [10, 25, 50];
-export const MAX_LOAD_LB = 80_000;
-export const MAX_DEPARTURE_DAYS = MAX_DEPARTURE_AHEAD_DAYS;
 
 export const FORM_INPUT_CLASS =
   "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 shadow-xs outline-none transition placeholder:text-slate-500 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 sm:text-sm";
@@ -57,9 +52,6 @@ export function validateLoadLb(raw: string): string | undefined {
   if (!Number.isFinite(loadLb) || loadLb < 0) {
     return "Enter a load weight of 0 lb or more.";
   }
-  if (loadLb > MAX_LOAD_LB) {
-    return "Enter a load weight of 80,000 lb or less.";
-  }
   return undefined;
 }
 
@@ -69,6 +61,19 @@ function fallbackTimeZone(): string {
   } catch {
     return "UTC";
   }
+}
+
+const EARTH_RADIUS_MILES = 3958.7613;
+const MIN_TRIP_MILES = 0.1;
+
+function haversineMiles(a: Place, b: Place): number {
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lon - a.lon);
+  const value =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_MILES * Math.asin(Math.min(1, Math.sqrt(value)));
 }
 
 export function validateDraft(
@@ -81,6 +86,8 @@ export function validateDraft(
   }
   if (!draft.destination) {
     errors.destination = "Choose a destination from the suggestions.";
+  } else if (draft.origin && haversineMiles(draft.origin, draft.destination) < MIN_TRIP_MILES) {
+    errors.destination = "Origin and destination must be different places.";
   }
 
   const loadLb = Number(normalizedLoad(draft.loadLb));

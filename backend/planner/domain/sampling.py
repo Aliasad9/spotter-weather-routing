@@ -106,21 +106,23 @@ def sample_route(path: RoutePath, departure_utc: datetime, spacing_miles: int) -
     scaled = scaled_cumulative_distances(path.coordinates, path.distance_mi)
     positions = checkpoint_positions(path.distance_mi, spacing_miles)
     checkpoints: list[SampledCheckpoint] = []
-    previous_distance = 0.0
+    total_miles = path.distance_mi
 
     for index, distance in enumerate(positions):
-        fraction = distance / path.distance_mi
+        fraction = distance / total_miles
         eta = departure_utc + timedelta(minutes=path.duration_min * fraction)
-        segment_miles = 0.0 if index == 0 else distance - previous_distance
+        left = 0.0 if index == 0 else (positions[index - 1] + distance) / 2.0
+        right = (
+            total_miles if index == len(positions) - 1 else (distance + positions[index + 1]) / 2.0
+        )
         checkpoints.append(
             SampledCheckpoint(
                 index=index,
                 coordinate=point_at_distance(path.coordinates, scaled, distance),
                 distance_mi=distance,
-                segment_miles=segment_miles,
+                segment_miles=right - left,
                 eta=eta,
             )
         )
-        previous_distance = distance
 
     return SampledRoute(path=path, checkpoints=tuple(checkpoints))

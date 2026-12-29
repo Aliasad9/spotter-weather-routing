@@ -3,11 +3,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useRef } from "react";
 import { Disclosure } from "../../components/disclosure";
 import { RiskLegend } from "../../components/risk-legend";
-import {
-  formatDeparture,
-  formatLoadPounds,
-} from "../../domain/format";
+import { formatDeparture, formatLoadPounds } from "../../domain/format";
 import { usePrefersReducedMotion } from "../../domain/use-prefers-reduced-motion";
+import {
+  isMobileMapViewport,
+  scrollMapIntoView,
+} from "../map/scroll-to-map";
 import { CheckpointEvidence } from "./checkpoint-evidence";
 import { SECONDARY_BUTTON_BASE } from "./planner-button-styles";
 import type { TripPlan } from "./planner-types";
@@ -45,11 +46,24 @@ export function RouteResults({
       return;
     }
     heading.focus({ preventScroll: true });
-    heading.scrollIntoView?.({
-      block: "nearest",
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-    });
+    if (isMobileMapViewport()) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => scrollMapIntoView(prefersReducedMotion));
+      });
+    } else {
+      heading.scrollIntoView?.({
+        block: "nearest",
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
+    }
   }, [plan, planStatus, prefersReducedMotion]);
+
+  function selectRouteAndShowMap(routeId: string) {
+    onSelectRoute(routeId);
+    if (isMobileMapViewport()) {
+      scrollMapIntoView(prefersReducedMotion);
+    }
+  }
 
   if (planStatus === "loading") {
     return (
@@ -165,7 +179,7 @@ export function RouteResults({
       <RouteComparison
         plan={plan}
         selectedRouteId={selected.id}
-        onSelectRoute={onSelectRoute}
+        onSelectRoute={selectRouteAndShowMap}
       />
 
       <RouteDetail

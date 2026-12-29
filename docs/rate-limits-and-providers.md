@@ -21,11 +21,9 @@ It never makes network calls and never reaches the base No-Travel thresholds
 only occur through the load rule at 45–46 mph with load > 30,000 lb. Routing
 still uses OpenRouteService in demo mode.
 
-**Current production note:** Vercel Production is temporarily configured with
-`WEATHER_PROVIDER=demo` while the shared Open-Meteo daily quota resets. Set it
-back to `live` (or remove the variable, since live is the default) in the
-Vercel dashboard to serve real forecasts. No UI badge currently distinguishes
-demo from live weather, so remember this when testing or demoing.
+Use `live` (or omit the variable) for production deployments so real forecasts
+are shown. No UI badge currently distinguishes demo from live weather, so keep
+`demo` limited to local/preview fallback use.
 
 ## Upstream provider limits
 
@@ -50,9 +48,9 @@ demo from live weather, so remember this when testing or demoing.
   `/openrouteservice/v2/snap/driving-hgv`).
 - The public API has per-minute and daily limits per key; 429 responses are
   mapped to `provider_rate_limited` with `retry_after_seconds` when present.
-- One plan can issue several ORS calls in parallel: direct route,
-  avoid-highways route, two midpoint snaps, up to two via-routes, and up to
-  three fallbacks (avoid tolls, avoid highways+tolls, shortest).
+- One plan issues five parallel natural route calls (direct, avoid highways,
+  shortest, avoid tolls, avoid highways+tolls) plus up to two snap calls and
+  two via-route calls only when a bounded detour fallback is needed.
 - Geocoding is called from the autocomplete field; `/api/geocode` responses
   are cached.
 
@@ -93,9 +91,9 @@ Configured in `backend/config/settings.py` (`DEFAULT_THROTTLE_RATES`) and
 
 | Endpoint | Scope | Limit |
 |---|---|---|
-| `POST /api/plan` | `plan` | 10/min |
-| `POST /api/heatmap` | `heatmap` | 20/min |
-| `GET /api/geocode` | `geocode` | 60/min |
+| `POST /api/plan` | `plan` | 30/min |
+| `POST /api/heatmap` | `heatmap` | 40/min |
+| `GET /api/geocode` | `geocode` | 120/min |
 | `GET /api/health` | — | not throttled |
 
 Exceeding a limit returns HTTP 429 with the shared envelope:
@@ -111,8 +109,9 @@ Exceeding a limit returns HTTP 429 with the shared envelope:
 
 Because the throttle cache is LocMem, limits are enforced per warm serverless
 instance, not globally across Vercel's fleet. For strict enforcement add Vercel
-WAF/rate limits or a shared Redis/KV cache, and set `NUM_PROXIES` if client IP
-behind Vercel's proxy needs `X-Forwarded-For` handling.
+WAF/rate limits or a shared Redis/KV cache. `NUM_PROXIES` defaults to 1 so
+DRF reads the client IP from Vercel's `X-Forwarded-For` chain; override with
+`DJANGO_NUM_PROXIES` if the proxy topology changes.
 
 ## Local testing tips
 
@@ -121,5 +120,5 @@ behind Vercel's proxy needs `X-Forwarded-For` handling.
   `manage.py runserver`. Routing still uses ORS, so keep a valid `ORS_API_KEY`.
 - To restore live weather, set `WEATHER_PROVIDER=live` (or remove the line) and
   restart.
-- To avoid hitting our own 10/min plan throttle while testing load thresholds,
+- To avoid hitting our own 30/min plan throttle while testing load thresholds,
   wait a minute or restart the local server (LocMem resets).

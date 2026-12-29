@@ -44,6 +44,23 @@ function conditionRow(
   return row;
 }
 
+export function createCheckpointHoverContent(
+  checkpoint: Checkpoint,
+  route: RoutePlan,
+  timeZone: string,
+): HTMLElement {
+  const root = document.createElement("div");
+  root.className = "px-2.5 py-2 text-xs leading-4 text-slate-900";
+  const title = document.createElement("p");
+  title.className = "font-semibold";
+  title.textContent = `Option ${route.rank} · Checkpoint ${checkpoint.index}`;
+  const meta = document.createElement("p");
+  meta.className = "mt-0.5 text-slate-600";
+  meta.textContent = `${formatArrival(checkpoint.eta_utc, timeZone)} · ${RISK_META[checkpoint.risk.overall].label} risk`;
+  root.append(title, meta);
+  return root;
+}
+
 export function createCheckpointPopupContent(
   checkpoint: Checkpoint,
   route: RoutePlan,
@@ -136,7 +153,7 @@ export function createCheckpointPopupContent(
   coverage.className = "mt-2.5 text-xs leading-5 text-slate-500";
   coverage.textContent =
     checkpoint.segment_miles > 0
-      ? `Risk covers the previous ${formatMiles(checkpoint.segment_miles)} of this route.`
+      ? `Risk covers ${formatMiles(checkpoint.segment_miles)} around this checkpoint.`
       : "Starting checkpoint — no covered miles.";
   root.appendChild(coverage);
 

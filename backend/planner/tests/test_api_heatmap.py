@@ -62,3 +62,19 @@ def test_heatmap_validates_departure_corridor_and_load(client: Client, patched_p
     bad_load = post_json(client, "/api/heatmap", {**payload, "load_lb": -1})
     assert bad_load.status_code == 400
     assert "load_lb" in bad_load.json()["error"]["fields"]
+
+    shifted_corridor = {
+        **plan_body["corridor"],
+        "cells": [{**plan_body["corridor"]["cells"][0], "lat": 0.0, "lon": 0.0}],
+    }
+    bad_coord = post_json(client, "/api/heatmap", {**payload, "corridor": shifted_corridor})
+    assert bad_coord.status_code == 400
+    assert "corridor" in bad_coord.json()["error"]["fields"]
+
+    past = post_json(
+        client,
+        "/api/heatmap",
+        {**payload, "departure_utc": "2026-12-29T15:00:00Z"},
+    )
+    assert past.status_code == 400
+    assert past.json()["error"]["code"] == "invalid_trip"

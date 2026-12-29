@@ -1,6 +1,6 @@
 import { formatLocalDateLimit, localDateTimeValue } from "./format";
 
-export const MAX_DEPARTURE_AHEAD_DAYS = 11;
+export const MAX_DEPARTURE_AHEAD_DAYS = 13;
 const DAY_MS = 86_400_000;
 
 export interface DepartureWindow {
@@ -75,7 +75,7 @@ export function validateDepartureLocal(
     return "Departure must be in the future.";
   }
   if (value > window.maxLocal) {
-    return `Departure must be within the next ${MAX_DEPARTURE_AHEAD_DAYS} days (by ${window.maxDateLabel}, origin time).`;
+    return `Departure must fit the 16-day forecast window with the trip and 48-hour heatmap (latest ${window.maxDateLabel}, origin time).`;
   }
   return null;
 }

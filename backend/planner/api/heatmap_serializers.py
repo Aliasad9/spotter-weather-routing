@@ -77,6 +77,8 @@ class CorridorSerializer(serializers.Serializer):
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         grid = attrs["grid"]
         seen: set[tuple[int, int]] = set()
+        lat_cell = (grid["north"] - grid["south"]) / grid["rows"]
+        lon_cell = (grid["east"] - grid["west"]) / grid["cols"]
         for cell in attrs["cells"]:
             row = cell["row"]
             col = cell["col"]
@@ -88,6 +90,17 @@ class CorridorSerializer(serializers.Serializer):
                 raise serializers.ValidationError(
                     {"cells": ["Corridor cells must have unique row/col positions."]}
                 )
+            expected_lat = grid["south"] + (row + 0.5) * lat_cell
+            expected_lon = grid["west"] + (col + 0.5) * lon_cell
+            lat_tol = max(1e-4, lat_cell * 0.05)
+            lon_tol = max(1e-4, lon_cell * 0.05)
+            if (
+                abs(cell["lat"] - expected_lat) > lat_tol
+                or abs(cell["lon"] - expected_lon) > lon_tol
+            ):
+                raise serializers.ValidationError(
+                    {"cells": ["A corridor cell coordinate does not match its grid position."]}
+                )
             seen.add((row, col))
 
         return attrs
@@ -96,7 +109,7 @@ class CorridorSerializer(serializers.Serializer):
 class HeatmapRequestSerializer(serializers.Serializer):
     corridor = CorridorSerializer()
     departure_utc = serializers.CharField(max_length=40)
-    load_lb = serializers.FloatField(min_value=0.0, max_value=80_000.0)
+    load_lb = serializers.FloatField(min_value=0.0)
 
     def validate_departure_utc(self, value: str) -> datetime:
         try:

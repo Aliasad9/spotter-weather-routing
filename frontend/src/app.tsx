@@ -50,7 +50,7 @@ export function App() {
         />
       </div>
 
-      <main className="relative h-[54vh] min-h-[380px] lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:h-screen">
+      <main id="map-section" className="relative h-[54vh] min-h-[380px] lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:h-screen">
         <MapPanel
           plan={planner.plan}
           planStatus={planner.planStatus}
@@ -58,6 +58,7 @@ export function App() {
           heatmapStatus={planner.heatmapStatus}
           heatmapError={planner.heatmapError}
           selectedRouteId={planner.selectedRouteId}
+          onSelectRoute={planner.setSelectedRouteId}
           onRetryHeatmap={planner.retryHeatmap}
         />
       </main>

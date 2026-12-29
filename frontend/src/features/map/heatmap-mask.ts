@@ -4,9 +4,9 @@ import { mercatorX, mercatorY } from "./mercator";
 export type LonLat = readonly [number, number];
 export type RouteCoordinates = readonly LonLat[];
 
-const MAX_RASTER_SIDE = 768;
+const MAX_RASTER_SIDE = 1280;
 const MIN_RASTER_SIDE = 48;
-const MAX_RASTER_PIXELS = 320_000;
+const MAX_RASTER_PIXELS = 1_200_000;
 const MILES_PER_LAT_DEGREE = 69.172;
 
 export interface RasterSize {

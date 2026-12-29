@@ -9,7 +9,6 @@ from planner.domain.assessment_types import ResolvedDeparture
 from planner.domain.errors import DepartureOutOfRange, InvalidTripInput
 from planner.domain.route_types import Coordinate
 
-MAX_DEPARTURE_AHEAD_DAYS = 11
 FORECAST_WINDOW_DAYS = 16
 TIMEZONE_FINDER = TimezoneFinder()
 
@@ -104,9 +103,3 @@ def _attach_origin_timezone(local_naive: datetime, origin_zone: ZoneInfo) -> dat
 def _validate_departure_window(departure_utc: datetime, now_utc: datetime) -> None:
     if departure_utc < now_utc:
         raise DepartureOutOfRange("Departure must be in the future.")
-    latest = now_utc + timedelta(days=MAX_DEPARTURE_AHEAD_DAYS)
-    if departure_utc > latest:
-        raise DepartureOutOfRange(
-            f"Departure must be within the next {MAX_DEPARTURE_AHEAD_DAYS} days "
-            "so the trip and 48-hour forecast stay inside the 16-day forecast window."
-        )

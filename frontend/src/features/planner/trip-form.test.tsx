@@ -69,20 +69,20 @@ describe("TripForm", () => {
     expect(screen.queryByText("Departure must be in the future.")).toBeNull();
   });
 
-  it("validates load weight on blur and formats the value", () => {
+  it("validates empty load weight on blur and formats the value", () => {
     render(<TripForm planStatus="idle" planError={null} onPlan={vi.fn()} />);
     const load = screen.getByLabelText(/load weight/i);
 
     fireEvent.focus(load);
-    fireEvent.change(load, { target: { value: "90000" } });
+    fireEvent.change(load, { target: { value: "" } });
     fireEvent.blur(load);
 
-    expect(screen.getByText(/80,000 lb or less/i)).toBeTruthy();
+    expect(screen.getByText(/Enter a load weight/i)).toBeTruthy();
     expect(load.getAttribute("aria-invalid")).toBe("true");
 
     fireEvent.focus(load);
     fireEvent.change(load, { target: { value: "35000" } });
-    expect(screen.queryByText(/80,000 lb or less/i)).toBeNull();
+    expect(screen.queryByText(/Enter a load weight/i)).toBeNull();
     fireEvent.blur(load);
 
     expect((load as HTMLInputElement).value).toBe("35,000");

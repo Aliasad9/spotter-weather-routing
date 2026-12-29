@@ -36,8 +36,8 @@ Vite frontend, so the browser only makes same-origin requests (no CORS).
   - `ors.py` — HeiGIT API: `/pelias/v1/autocomplete`,
     `/openrouteservice/v2/directions/driving-hgv/geojson`, and
     `/openrouteservice/v2/snap/driving-hgv`.
-  - `ors_routes.py` — parallel candidate-route generation and distinctness
-    filtering for up to three options.
+  - `ors_routes.py` — parallel natural candidate-route generation, geometric
+    distinctness (`ors_route_distinct.py`), and bounded detour fallback.
   - `open_meteo.py` — batched POST `/v1/forecast` in mph and inches, UTC.
   - `demo_weather.py` — deterministic local forecasts when `WEATHER_PROVIDER=demo`.
   - `caching.py` — per-coordinate weather cache and route/geocode cache.
@@ -87,17 +87,19 @@ See [API reference](api.md) for endpoints, payloads, and error statuses.
 ## Map and heatmap performance
 
 - MapLibre WebGL renders route lines and checkpoint circles in dedicated
-  GeoJSON sources; changing the selected route refreshes those sources with
-  the new selection flags and popup bindings.
+  GeoJSON sources; changing the selected route updates MapLibre feature state
+  instead of re-uploading the route/checkpoint GeoJSON. Origin/destination
+  pins and hover/click popups cover all routes; on-map route summary chips
+  mirror the sidebar summaries.
 - The heatmap is a transparent Web Mercator raster canvas attached as a
   MapLibre canvas source (rendered with linear resampling under the routes).
   Cells are bilinearly interpolated across the corridor grid, with a
   continuous color ramp through the five risk colors, diagonal hatching for
   high/severe/no-travel values, and a feathered alpha mask built from the
   buffered route union. No blurred point discs are used.
-- Checkpoints are selected-route-only interactive targets; risk markers carry
-  L/M/H/S/X letter codes on the selected route, duplicated in the legend,
-  badges, and evidence key so risk is not conveyed by color alone.
+- Every route's checkpoint is clickable and hoverable; selected-route markers
+  carry L/M/H/S/X letter codes, duplicated in the legend, badges, and evidence
+  key so risk is not conveyed by color alone.
 - All 49 hours arrive in one `/api/heatmap` response. The slider redraws the
   raster pixels client-side from precomputed grid values; no network requests
   happen while scrubbing or playing.

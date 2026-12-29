@@ -37,4 +37,13 @@ describe("heatmap color ramp", () => {
     expect(lutIndexForScore(4)).toBe(COLOR_LUT_SIZE - 1);
     expect(lutIndexForScore(1.5)).toBe(384);
   });
+
+  it("avoids bright magenta transition artifacts", () => {
+    for (let index = 0; index < COLOR_LUT_SIZE; index += 1) {
+      const r = COLOR_LUT[index * 3];
+      const g = COLOR_LUT[index * 3 + 1];
+      const b = COLOR_LUT[index * 3 + 2];
+      expect(r > 180 && b > 140 && g < 90).toBe(false);
+    }
+  });
 });

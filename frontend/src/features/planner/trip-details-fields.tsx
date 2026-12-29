@@ -159,8 +159,7 @@ export function TripDetailsFields({
           </p>
         ) : (
           <p id="load-help" className={HELP_TEXT}>
-            Up to 80,000 lb. Loads above 30,000 lb and 40,000 lb increase wind
-            risk.
+            Loads above 30,000 lb and 40,000 lb increase wind risk.
           </p>
         )}
       </div>

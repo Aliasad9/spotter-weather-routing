@@ -53,10 +53,11 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "planner.api.errors.api_exception_handler",
+    "NUM_PROXIES": int(os.environ.get("DJANGO_NUM_PROXIES", "1")),
     "DEFAULT_THROTTLE_RATES": {
-        "plan": "10/min",
-        "heatmap": "20/min",
-        "geocode": "60/min",
+        "plan": "30/min",
+        "heatmap": "40/min",
+        "geocode": "120/min",
     },
 }
 

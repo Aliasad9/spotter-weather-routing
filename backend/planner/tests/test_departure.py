@@ -37,13 +37,20 @@ def test_past_departure_is_rejected() -> None:
         resolve_departure("2026-12-29T08:00", DENVER, NOW)
 
 
-def test_departure_beyond_window_is_rejected() -> None:
-    too_far = (NOW + timedelta(days=12)).astimezone(UTC)
-    local = too_far.astimezone(__import__("zoneinfo").ZoneInfo("America/Denver"))
+def test_departure_within_forecast_window_is_accepted() -> None:
+    later = (NOW + timedelta(days=12)).astimezone(UTC)
+    local = later.astimezone(__import__("zoneinfo").ZoneInfo("America/Denver"))
     raw = local.strftime("%Y-%m-%dT%H:%M")
 
+    resolved = resolve_departure(raw, DENVER, NOW)
+
+    assert resolved.utc == later.replace(second=0, microsecond=0)
+
+
+def test_forecast_range_still_rejects_trip_past_sixteen_days() -> None:
+    departure = NOW + timedelta(days=15)
     with pytest.raises(DepartureOutOfRange):
-        resolve_departure(raw, DENVER, NOW)
+        forecast_date_range(departure, departure + timedelta(hours=48), NOW)
 
 
 def test_invalid_format_is_rejected() -> None:

@@ -22,7 +22,8 @@ risk, load weight, and travel time, then recommends the safest option.
 - Ranks routes lexicographically by the brief's criteria: fewest Severe miles,
   fewest High-risk miles, lowest distance-weighted average risk, then shortest
   travel time. No Travel miles are reported in summaries and warnings.
-- Shows all routes, risk-coded checkpoints, ETAs, route summaries, an aligned
+- Shows all routes, clickable/hoverable risk-coded checkpoints for every route,
+  ETAs, origin/destination markers, on-map route summary chips, an aligned
   comparison table, a selected-route detail panel, and expandable checkpoint
   evidence with exact weather values and applied rules.
 - Renders a smooth interpolated risk heatmap along the union of all route
@@ -66,22 +67,21 @@ Open http://127.0.0.1:5173. Vite proxies `/api/*` to Django on port 8000.
 | `demo` | Deterministic synthetic hourly wind/rain/snow generated locally for any coordinate and date; routing still uses OpenRouteService |
 
 Set `WEATHER_PROVIDER=demo` in `.env` and restart the backend if Open-Meteo is
-rate-limited or you are offline. **The hosted Vercel Production deployment is
-temporarily configured with `WEATHER_PROVIDER=demo` while the Open-Meteo daily
-quota resets**; switch Vercel's Production env to `live` to restore real
-forecasts. See [Rate limits and weather providers](docs/rate-limits-and-providers.md)
-for upstream quotas, our caching/retry behaviour, API throttles, and the exact
+rate-limited or you are offline. Production deployments should use `live` (or
+omit the variable) so the map and checkpoints reflect real forecasts. See
+[Rate limits and weather providers](docs/rate-limits-and-providers.md) for
+upstream quotas, our caching/retry behaviour, API throttles, and the exact
 `provider_rate_limited` vs `rate_limited` error responses.
 
 ## Checks
 
 ```bash
-# Backend: 158 tests
+# Backend: 161 tests
 .venv/bin/ruff check .
 .venv/bin/ruff format --check .
 .venv/bin/python -m pytest
 
-# Frontend: 54 tests
+# Frontend: 57 tests
 pnpm --filter @spotter/web typecheck
 pnpm --filter @spotter/web lint
 pnpm --filter @spotter/web test
@@ -127,9 +127,11 @@ spotter-weather-routing/
   same WebGL layer API, free vector basemap. Routing stays on ORS `driving-hgv`.
 - **OpenRouteService** (HeiGIT API at `api.heigit.org`) supplies geocoding
   and `driving-hgv` routing. Because the public API caps the native
-  alternatives algorithm at ~100 km, longer trips build three options from a
-  direct route plus snapped midpoint detours and avoid-highway/toll variants;
-  only distinct valid routes are kept and duplicates are never fabricated.
+  alternatives algorithm at ~100 km, options come from parallel natural
+  variants (direct, avoid highways, shortest, avoid tolls, avoid highways+tolls)
+  filtered by geometric distinctness. Weakly different routes are dropped;
+  bounded midpoint snap detours (≤15% distance, ≤25% time) are used only if
+  fewer than three distinct options exist.
 - **Open-Meteo** supplies hourly forecasts (sustained 10 m wind, liquid rain,
   snowfall) without an API key, using batched multi-location requests.
 - **Ranking:** routes are ordered by Severe miles, High-risk miles,
@@ -139,10 +141,11 @@ spotter-weather-routing/
 - **Time:** departure is interpreted in the origin's timezone (resolved from
   coordinates); all calculations use UTC; displays use origin local time.
   Blank departure defaults to the next whole hour at the origin. Departures
-  are limited to the future and up to 11 days ahead so the trip and 48-hour
-  forecast stay inside Open-Meteo's 16-day forecast window.
-- **Load:** input is validated up to 80,000 lb (standard US truck load);
-  fractional pounds are preserved in calculation and displayed faithfully.
+  must be in the future and the trip plus 48-hour heatmap must fit Open-Meteo's
+  16-day forecast window (the date picker allows up to 13 days ahead; the
+  backend enforces the exact trip-length limit). There is no separate 80,000 lb
+  load ceiling: heavy loads are allowed and the >30,000 / >40,000 lb wind rules
+  still apply. Fractional pounds are preserved and displayed faithfully.
 - **ETA model:** checkpoint ETA prorates the ORS truck duration linearly by
   distance along each route; live traffic is out of scope.
 - **Stateless:** no accounts, database, or saved trips. Provider responses are

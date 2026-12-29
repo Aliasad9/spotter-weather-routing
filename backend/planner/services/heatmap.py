@@ -30,6 +30,8 @@ def build_heatmap(
         raise ValueError("now_utc must be timezone-aware.")
     if departure_utc.tzinfo is None:
         raise InvalidTripInput("Departure must be timezone-aware.")
+    if departure_utc < now:
+        raise InvalidTripInput("Departure must be in the future.")
     validate_load_lb(load_lb)
 
     if not grid.cells:

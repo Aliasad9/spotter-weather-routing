@@ -38,13 +38,7 @@ class PlanRequestSerializer(serializers.Serializer):
         trim_whitespace=True,
         max_length=40,
     )
-    load_lb = serializers.FloatField(
-        min_value=0.0,
-        max_value=80_000.0,
-        error_messages={
-            "max_value": "Load weight over 80,000 lb is above a standard US truck load."
-        },
-    )
+    load_lb = serializers.FloatField(min_value=0.0)
     interval_mi = serializers.ChoiceField(choices=(10, 25, 50))
 
     def validate_load_lb(self, value: float) -> float:

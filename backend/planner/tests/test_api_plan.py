@@ -54,7 +54,7 @@ def test_plan_returns_full_response(client: Client, patched_providers) -> None:
     assert geometry["coordinates"][0] == [-104.9903, 39.7392]
     first_checkpoint = body["routes"][0]["checkpoints"][0]
     assert first_checkpoint["index"] == 0
-    assert first_checkpoint["segment_miles"] == 0.0
+    assert first_checkpoint["segment_miles"] == 12.5
     assert first_checkpoint["risk"]["overall"] == "low"
     assert first_checkpoint["risk"]["wind_adjusted"] == "low"
     assert body["routes"][0]["checkpoints"][-1]["eta_utc"] == "2026-12-30T03:00:00Z"
@@ -86,13 +86,13 @@ def test_plan_validation_errors_are_structured(client: Client, patched_providers
     assert "interval_mi" in body["error"]["fields"]
 
 
-def test_plan_rejects_load_above_standard_truck_limit(client: Client, patched_providers) -> None:
+def test_plan_accepts_heavy_load_above_80k(client: Client, patched_providers) -> None:
     patched_providers()
 
-    response = post_json(client, "/api/plan", plan_payload(load_lb=80_001))
+    response = post_json(client, "/api/plan", plan_payload(load_lb=120_000))
 
-    assert response.status_code == 400
-    assert "load_lb" in response.json()["error"]["fields"]
+    assert response.status_code == 200
+    assert response.json()["load_lb"] == 120_000
 
 
 def test_plan_rejects_past_departure(client: Client, patched_providers) -> None:

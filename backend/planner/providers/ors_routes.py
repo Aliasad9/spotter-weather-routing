@@ -8,17 +8,18 @@ from planner.domain.alternatives import detour_waypoints
 from planner.domain.errors import RouteNotFound
 from planner.domain.route_types import Coordinate, RoutePath
 from planner.providers.errors import ProviderResponseError
+from planner.providers.ors_route_distinct import routes_distinct, within_detour_bounds
 
 RouteFn = Callable[..., RoutePath]
 SnapFn = Callable[[Coordinate], Coordinate | None]
 
 METERS_PER_MILE = 1609.344
 SECONDS_PER_MINUTE = 60.0
-DISTINCT_TOLERANCE = 0.005
-FALLBACK_ALTERNATIVES: tuple[tuple[dict[str, object] | None, str | None], ...] = (
+NATURAL_CANDIDATES: tuple[tuple[dict[str, object] | None, str | None], ...] = (
+    ({"avoid_features": ["highways"]}, None),
+    (None, "shortest"),
     ({"avoid_features": ["tollways"]}, None),
     ({"avoid_features": ["highways", "tollways"]}, None),
-    (None, "shortest"),
 )
 
 
@@ -29,42 +30,69 @@ def build_route_options(
     route: RouteFn,
     snap: SnapFn,
 ) -> list[RoutePath]:
-    waypoints = detour_waypoints(origin, destination)
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=len(NATURAL_CANDIDATES) + 1) as pool:
         direct_future = pool.submit(route, (origin, destination))
-        highway_future = pool.submit(
-            route,
-            (origin, destination),
-            options={"avoid_features": ["highways"]},
-        )
-        snap_futures = [pool.submit(snap, point) for point in waypoints]
+        candidate_futures = [
+            pool.submit(route, (origin, destination), options=options, preference=preference)
+            for options, preference in NATURAL_CANDIDATES
+        ]
         direct = direct_future.result()
-        alternative_candidates: list[RoutePath] = []
-        highway_route = _optional_route(highway_future)
-        if highway_route is not None:
-            alternative_candidates.append(highway_route)
-        snapped = [
-            point for future in snap_futures if (point := _optional_future(future)) is not None
+        candidates = [
+            candidate
+            for future in candidate_futures
+            if (candidate := _optional_route(future)) is not None
         ]
 
-    if snapped:
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            via_futures = [pool.submit(route, (origin, point, destination)) for point in snapped]
-            for future in via_futures:
-                via_route = _optional_route(future)
-                if via_route is not None:
-                    alternative_candidates.append(via_route)
-
-    selected = _select_distinct(direct, alternative_candidates)
+    selected = _select_distinct(direct, candidates)
     if len(selected) < 2:
-        for options, preference in FALLBACK_ALTERNATIVES:
-            if len(selected) >= 2:
-                break
-            candidate = _optional_route_call(route, (origin, destination), options, preference)
-            if candidate is not None and _is_distinct(candidate, [direct, *selected]):
-                selected.append(candidate)
+        selected = _append_detour_options(
+            direct,
+            selected,
+            origin,
+            destination,
+            route=route,
+            snap=snap,
+        )
 
     return [direct, *selected]
+
+
+def _append_detour_options(
+    direct: RoutePath,
+    selected: list[RoutePath],
+    origin: Coordinate,
+    destination: Coordinate,
+    *,
+    route: RouteFn,
+    snap: SnapFn,
+) -> list[RoutePath]:
+    waypoints = detour_waypoints(origin, destination)
+    if not waypoints:
+        return selected
+    with ThreadPoolExecutor(max_workers=len(waypoints)) as pool:
+        snap_futures = [pool.submit(snap, point) for point in waypoints]
+        snapped = [
+            candidate
+            for future in snap_futures
+            if (candidate := _optional_future(future)) is not None
+        ]
+    if not snapped:
+        return selected
+    with ThreadPoolExecutor(max_workers=len(snapped)) as pool:
+        via_futures = [pool.submit(route, (origin, point, destination)) for point in snapped]
+        via_routes = [
+            candidate
+            for future in via_futures
+            if (candidate := _optional_route(future)) is not None
+        ]
+    for candidate in sorted(via_routes, key=_candidate_sort_key):
+        if len(selected) >= 2:
+            break
+        if not within_detour_bounds(candidate, direct):
+            continue
+        if routes_distinct(candidate, [direct, *selected]):
+            selected.append(candidate)
+    return selected
 
 
 def parse_route_response(payload: Any, *, index: int = 1) -> RoutePath:
@@ -129,31 +157,18 @@ def _parse_route_feature(feature: Any, index: int) -> RoutePath:
         raise ProviderResponseError("Router route values are invalid.") from exc
 
 
+def _candidate_sort_key(item: RoutePath) -> tuple[float, float, str]:
+    return (item.duration_min, item.distance_mi, item.route_id)
+
+
 def _select_distinct(direct: RoutePath, candidates: Sequence[RoutePath]) -> list[RoutePath]:
     selected: list[RoutePath] = []
-    ordered = sorted(candidates, key=lambda item: (item.duration_min, item.distance_mi))
-    for candidate in ordered:
-        if not _is_distinct(candidate, [direct, *selected]):
-            continue
-        selected.append(candidate)
+    for candidate in sorted(candidates, key=_candidate_sort_key):
         if len(selected) == 2:
             break
-
+        if routes_distinct(candidate, [direct, *selected]):
+            selected.append(candidate)
     return selected
-
-
-def _is_distinct(candidate: RoutePath, existing: Sequence[RoutePath]) -> bool:
-    for other in existing:
-        distance_gap = abs(candidate.distance_mi - other.distance_mi) / max(
-            candidate.distance_mi, other.distance_mi
-        )
-        duration_gap = abs(candidate.duration_min - other.duration_min) / max(
-            candidate.duration_min, other.duration_min
-        )
-        if distance_gap < DISTINCT_TOLERANCE and duration_gap < DISTINCT_TOLERANCE:
-            return False
-
-    return True
 
 
 def _optional_future(future: Future[Any]) -> Any | None:
@@ -167,15 +182,3 @@ def _optional_route(future: Future[RoutePath]) -> RoutePath | None:
     result = _optional_future(future)
 
     return result if isinstance(result, RoutePath) else None
-
-
-def _optional_route_call(
-    route: RouteFn,
-    waypoints: Sequence[Coordinate],
-    options: dict[str, object] | None,
-    preference: str | None,
-) -> RoutePath | None:
-    try:
-        return route(waypoints, options=options, preference=preference)
-    except RouteNotFound:
-        return None

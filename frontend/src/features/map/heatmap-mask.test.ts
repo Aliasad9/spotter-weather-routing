@@ -23,12 +23,12 @@ describe("heatmap raster geometry helpers", () => {
       north: 41,
     });
 
-    expect(wide.width).toBeLessThanOrEqual(768);
+    expect(wide.width).toBeLessThanOrEqual(1280);
     expect(wide.height).toBeGreaterThanOrEqual(48);
     expect(wide.width).toBeGreaterThan(wide.height);
     expect(square.width).toBeGreaterThanOrEqual(48);
-    expect(square.width).toBeLessThanOrEqual(768);
-    expect(square.height).toBeLessThanOrEqual(768);
+    expect(square.width).toBeLessThanOrEqual(1280);
+    expect(square.height).toBeLessThanOrEqual(1280);
   });
 
   it("maps corridor corners to canvas corners", () => {

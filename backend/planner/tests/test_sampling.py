@@ -47,23 +47,25 @@ def test_checkpoint_positions_rejects_unsupported_spacing() -> None:
         checkpoint_positions(100.0, 20)  # type: ignore[arg-type]
 
 
-def test_origin_checkpoint_has_zero_segment_destination_holds_remainder() -> None:
+def test_checkpoint_segments_use_midpoint_boundaries_and_sum_to_route() -> None:
     path = north_route(distance_mi=53.0, duration_min=120.0)
 
     sampled = sample_route(path, DEPARTURE, 25)
 
     assert [cp.distance_mi for cp in sampled.checkpoints] == pytest.approx([0.0, 25.0, 50.0, 53.0])
-    assert [cp.segment_miles for cp in sampled.checkpoints] == pytest.approx([0.0, 25.0, 25.0, 3.0])
+    assert [cp.segment_miles for cp in sampled.checkpoints] == pytest.approx(
+        [12.5, 25.0, 14.0, 1.5]
+    )
     assert sum(cp.segment_miles for cp in sampled.checkpoints) == pytest.approx(53.0)
 
 
-def test_origin_covers_zero_miles_and_destination_covers_final_segment() -> None:
-    path = north_route(distance_mi=40.0, duration_min=80.0)
+def test_short_route_splits_risk_between_origin_and_destination() -> None:
+    path = north_route(distance_mi=20.0, duration_min=30.0)
 
     sampled = sample_route(path, DEPARTURE, 25)
 
-    assert [cp.distance_mi for cp in sampled.checkpoints] == pytest.approx([0.0, 25.0, 40.0])
-    assert [cp.segment_miles for cp in sampled.checkpoints] == pytest.approx([0.0, 25.0, 15.0])
+    assert [cp.distance_mi for cp in sampled.checkpoints] == pytest.approx([0.0, 20.0])
+    assert [cp.segment_miles for cp in sampled.checkpoints] == pytest.approx([10.0, 10.0])
 
 
 def test_etas_are_prorated_by_route_distance() -> None:

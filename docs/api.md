@@ -76,8 +76,8 @@ Accepts 1–250 unique cells inside the grid bounds. Returns the same `grid`,
 - `422 route_not_found`: ORS found no truck route.
 - `502`: upstream unavailable, unexpected provider response, or weather
   forecast does not cover a requested instant.
-- `429 rate_limited`: per-IP API throttle exceeded (plan 10/min, heatmap
-  20/min, geocode 60/min).
+- `429 rate_limited`: per-IP API throttle exceeded (plan 30/min, heatmap
+  40/min, geocode 120/min).
 - `503 provider_not_configured` / `provider_rate_limited`: upstream provider
   auth or rate-limit failures; rate-limit errors include `service` and
   `retry_after_seconds` when known. See

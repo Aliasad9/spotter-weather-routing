@@ -1,11 +1,12 @@
 import { Route01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Spinner } from "../../components/spinner";
 import type { HeatmapResult } from "../heatmap/heatmap-types";
 import type { TripPlan } from "../planner/planner-types";
 import type { HeatmapStatus, PlanStatus } from "../planner/use-planner";
 import { HeatmapControls } from "./heatmap-controls";
+import { MapRouteSummaries } from "./map-route-summaries";
 import { summarizeHeatmap } from "./heatmap-summary";
 import { TripMap } from "./trip-map";
 
@@ -16,6 +17,7 @@ interface MapPanelProps {
   heatmapStatus: HeatmapStatus;
   heatmapError: string | null;
   selectedRouteId: string | null;
+  onSelectRoute: (routeId: string) => void;
   onRetryHeatmap: () => void;
 }
 
@@ -37,12 +39,15 @@ export function MapPanel({
   heatmapStatus,
   heatmapError,
   selectedRouteId,
+  onSelectRoute,
   onRetryHeatmap,
 }: MapPanelProps) {
   const [hour, setHour] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
   const [collapsed, setCollapsed] = useState(shouldStartCollapsed);
+  const [controlsHeight, setControlsHeight] = useState(150);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const riskSummaries = useMemo(
     () => (heatmap ? summarizeHeatmap(heatmap) : []),
     [heatmap],
@@ -53,6 +58,21 @@ export function MapPanel({
     setIsPlaying(false);
     setCollapsed(shouldStartCollapsed());
   }, [heatmap, plan?.departure.utc]);
+
+  useEffect(() => {
+    const element = controlsRef.current;
+    if (!element || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver((entries) => {
+      const height = entries[0]?.contentRect.height ?? 0;
+      if (height > 0) {
+        setControlsHeight(Math.ceil(height));
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [plan, planStatus]);
 
   useEffect(() => {
     if (!isPlaying || !heatmap || heatmap.hours.length < 2) {
@@ -102,7 +122,16 @@ export function MapPanel({
         selectedRouteId={selectedRouteId}
         heatmap={heatmapStatus === "ready" ? heatmap : null}
         selectedHour={hour}
+        bottomPadding={Math.max(140, controlsHeight + 24)}
       />
+
+      {plan && planStatus === "ready" ? (
+        <MapRouteSummaries
+          plan={plan}
+          selectedRouteId={selectedRouteId}
+          onSelectRoute={onSelectRoute}
+        />
+      ) : null}
 
       {!plan && planStatus !== "loading" ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
@@ -140,7 +169,7 @@ export function MapPanel({
 
       {planStatus === "ready" && plan ? (
         <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-center sm:inset-x-4 lg:bottom-4">
-          <div className="pointer-events-auto w-full max-w-2xl">
+          <div ref={controlsRef} className="pointer-events-auto w-full max-w-2xl">
             <HeatmapControls
               status={heatmapStatus}
               hours={heatmap?.hours ?? null}

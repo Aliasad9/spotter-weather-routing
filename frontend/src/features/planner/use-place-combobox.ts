@@ -66,7 +66,6 @@ export function usePlaceCombobox(
     setOpen(false);
     setReopen(false);
     setActiveIndex(-1);
-    inputRef.current?.blur();
   }
 
   function clearSelection() {

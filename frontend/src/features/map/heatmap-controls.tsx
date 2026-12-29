@@ -28,7 +28,7 @@ interface HeatmapControlsProps {
 }
 
 const CARD_CLASS =
-  "rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-xl shadow-slate-900/10 backdrop-blur sm:p-3.5";
+  "rounded-2xl border border-slate-200/90 bg-white/95 p-2.5 shadow-xl shadow-slate-900/10 backdrop-blur sm:p-3.5";
 
 const ICON_BUTTON =
   "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2";
@@ -91,7 +91,7 @@ export function HeatmapControls({
         <div className="flex shrink-0 items-center gap-1.5">
           {!collapsed ? (
             <>
-              <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold tabular-nums text-slate-700">
+              <span className="hidden rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold tabular-nums text-slate-700 sm:inline-flex">
                 {relativeLabel}
               </span>
               <button
@@ -110,6 +110,15 @@ export function HeatmapControls({
                   className="h-4 w-4"
                   aria-hidden="true"
                 />
+              </button>
+              <button
+                type="button"
+                onClick={onSpeedChange}
+                aria-label={`Playback speed ${speed}×. Click to change.`}
+                className="min-h-11 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold tabular-nums text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 sm:px-3"
+              >
+                <span className="hidden sm:inline">Speed </span>
+                {speed}×
               </button>
             </>
           ) : null}
@@ -153,23 +162,15 @@ export function HeatmapControls({
                 timeZone,
               )}. ${riskSummary}`}
             />
-            <div className="flex justify-between text-xs font-medium tabular-nums text-slate-600">
+            <div className="hidden justify-between text-xs font-medium tabular-nums text-slate-600 sm:flex">
               {ticks.map((tick) => (
                 <span key={tick}>{tick}h</span>
               ))}
             </div>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-slate-100 pt-2">
+          <div className="mt-2 hidden border-t border-slate-100 pt-2 sm:flex">
             <RiskLegend />
-            <button
-              type="button"
-              onClick={onSpeedChange}
-              aria-label={`Playback speed ${speed}×. Click to change.`}
-              className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold tabular-nums text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-            >
-              Speed {speed}×
-            </button>
           </div>
         </div>
       ) : null}

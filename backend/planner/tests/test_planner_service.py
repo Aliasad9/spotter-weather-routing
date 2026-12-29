@@ -98,7 +98,7 @@ def test_plan_trip_rejects_departure_whose_heatmap_exceeds_forecast() -> None:
     request = PlanRequest(
         ORIGIN,
         DESTINATION,
-        departure_local="2026-12-29T10:00",
+        departure_local="2027-01-05T10:00",
         load_lb=1_000.0,
         interval_mi=25,
     )

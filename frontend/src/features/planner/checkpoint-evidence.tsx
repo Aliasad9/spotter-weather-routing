@@ -103,7 +103,7 @@ export function CheckpointEvidence({ route, timeZone }: CheckpointEvidenceProps)
               : `Checkpoint ${checkpoint.index} · ${formatMiles(checkpoint.distance_mi)} from origin`;
           const coverage =
             checkpoint.segment_miles > 0
-              ? `Covers previous ${formatMiles(checkpoint.segment_miles)}`
+              ? `Covers ${formatMiles(checkpoint.segment_miles)} around checkpoint`
               : "Starting checkpoint";
 
           return (

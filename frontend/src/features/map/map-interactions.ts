@@ -4,18 +4,49 @@ import maplibregl, {
   type MapLayerMouseEvent,
 } from "maplibre-gl";
 import { createHugeIconElement } from "../../components/icon-dom";
-import type { TripPlan } from "../planner/planner-types";
-import { CHECKPOINTS_HIT_LAYER } from "./map-layers";
-import { createCheckpointPopupContent } from "./map-popup";
+import type { Checkpoint, RoutePlan, TripPlan } from "../planner/planner-types";
+import { CHECKPOINTS_HIT_LAYER, CHECKPOINTS_SOURCE } from "./map-constants";
+import { createCheckpointHoverContent, createCheckpointPopupContent } from "./map-popup";
+
+interface ResolvedCheckpoint {
+  route: RoutePlan;
+  checkpoint: Checkpoint;
+}
 
 export function bindCheckpointPopups(map: MapLibreMap, plan: TripPlan): () => void {
   let popup: maplibregl.Popup | null = null;
+  let hoverPopup: maplibregl.Popup | null = null;
+  let hoverKey = "";
 
   function closePopup() {
     if (popup) {
       popup.remove();
       popup = null;
     }
+  }
+
+  function resolveFeature(event: MapLayerMouseEvent): ResolvedCheckpoint | null {
+    const features = event.features ?? [];
+    const feature =
+      features.find((item) => {
+        const state = item.id == null
+          ? null
+          : map.getFeatureState({ source: CHECKPOINTS_SOURCE, id: item.id });
+        return state?.selected === true;
+      }) ?? features[0];
+    if (!feature) {
+      return null;
+    }
+    const routeId = feature.properties?.routeId;
+    const checkpointIndex = feature.properties?.checkpointIndex;
+    if (typeof routeId !== "string" || typeof checkpointIndex !== "number") {
+      return null;
+    }
+    const route = plan.routes.find((item) => item.id === routeId);
+    const checkpoint = route?.checkpoints.find(
+      (item) => item.index === checkpointIndex,
+    );
+    return route && checkpoint ? { route, checkpoint } : null;
   }
 
   function handleKeyDown(event: KeyboardEvent) {
@@ -26,27 +57,16 @@ export function bindCheckpointPopups(map: MapLibreMap, plan: TripPlan): () => vo
   }
 
   function handleCheckpointClick(event: MapLayerMouseEvent) {
-    const features = map.queryRenderedFeatures(event.point, {
-      layers: [CHECKPOINTS_HIT_LAYER],
-    });
-    const feature =
-      features.find((item) => item.properties?.selected === true) ?? features[0];
-    if (!feature) {
+    const resolved = resolveFeature(event);
+    if (!resolved) {
       return;
     }
-    const routeId = feature.properties?.routeId;
-    const checkpointIndex = feature.properties?.checkpointIndex;
-    if (typeof routeId !== "string" || typeof checkpointIndex !== "number") {
-      return;
+    const { route, checkpoint } = resolved;
+    if (hoverPopup) {
+      hoverPopup.remove();
+      hoverPopup = null;
+      hoverKey = "";
     }
-    const route = plan.routes.find((item) => item.id === routeId);
-    const checkpoint = route?.checkpoints.find(
-      (item) => item.index === checkpointIndex,
-    );
-    if (!route || !checkpoint) {
-      return;
-    }
-
     closePopup();
     popup = new maplibregl.Popup({
       offset: 14,
@@ -70,25 +90,68 @@ export function bindCheckpointPopups(map: MapLibreMap, plan: TripPlan): () => vo
     }
   }
 
-  function handleEnter() {
+  function handleHover(event: MapLayerMouseEvent) {
+    const resolved = resolveFeature(event);
+    if (!resolved) {
+      return;
+    }
+    const { route, checkpoint } = resolved;
     map.getCanvas().style.cursor = "pointer";
+    const key = `${route.id}:${checkpoint.index}`;
+    if (key === hoverKey) {
+      return;
+    }
+    hoverKey = key;
+    const lngLat: [number, number] = [checkpoint.lon, checkpoint.lat];
+    if (!hoverPopup) {
+      hoverPopup = new maplibregl.Popup({
+        offset: 10,
+        closeButton: false,
+        closeOnClick: false,
+        className: "spotter-hover-popup",
+      })
+        .setLngLat(lngLat)
+        .setDOMContent(
+          createCheckpointHoverContent(
+            checkpoint,
+            route,
+            plan.departure.timezone,
+          ),
+        )
+        .addTo(map);
+    } else {
+      hoverPopup
+        .setLngLat(lngLat)
+        .setDOMContent(
+          createCheckpointHoverContent(
+            checkpoint,
+            route,
+            plan.departure.timezone,
+          ),
+        );
+    }
   }
 
   function handleLeave() {
     map.getCanvas().style.cursor = "";
+    hoverKey = "";
+    if (hoverPopup) {
+      hoverPopup.remove();
+      hoverPopup = null;
+    }
   }
 
   document.addEventListener("keydown", handleKeyDown);
   map.on("click", CHECKPOINTS_HIT_LAYER, handleCheckpointClick);
-  map.on("mouseenter", CHECKPOINTS_HIT_LAYER, handleEnter);
+  map.on("mousemove", CHECKPOINTS_HIT_LAYER, handleHover);
   map.on("mouseleave", CHECKPOINTS_HIT_LAYER, handleLeave);
 
   return () => {
     closePopup();
+    handleLeave();
     document.removeEventListener("keydown", handleKeyDown);
     map.off("click", CHECKPOINTS_HIT_LAYER, handleCheckpointClick);
-    map.off("mouseenter", CHECKPOINTS_HIT_LAYER, handleEnter);
+    map.off("mousemove", CHECKPOINTS_HIT_LAYER, handleHover);
     map.off("mouseleave", CHECKPOINTS_HIT_LAYER, handleLeave);
-    map.getCanvas().style.cursor = "";
   };
 }

@@ -5,16 +5,23 @@ import { usePrefersReducedMotion } from "../../domain/use-prefers-reduced-motion
 import type { HeatmapResult } from "../heatmap/heatmap-types";
 import type { TripPlan } from "../planner/planner-types";
 import { createHeatmapRaster, type HeatmapRaster } from "./heatmap-raster";
-import { buildCheckpointsData, buildRoutesData, emptyFeatureCollection } from "./map-data";
+import {
+  buildCheckpointsData,
+  buildEndpointsData,
+  buildRoutesData,
+  emptyFeatureCollection,
+} from "./map-data";
 import { bindCheckpointPopups } from "./map-interactions";
 import {
   CHECKPOINTS_SOURCE,
+  ENDPOINTS_SOURCE,
   ROUTES_SOURCE,
   attachHeatmapRaster,
   initializeMapLayers,
   refreshHeatmapRaster,
   removeHeatmapRaster,
   setSourceData,
+  updateSelectionState,
 } from "./map-layers";
 
 const MAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
@@ -25,6 +32,7 @@ interface TripMapProps {
   selectedRouteId: string | null;
   heatmap: HeatmapResult | null;
   selectedHour: number;
+  bottomPadding: number;
 }
 
 export function TripMap({
@@ -32,6 +40,7 @@ export function TripMap({
   selectedRouteId,
   heatmap,
   selectedHour,
+  bottomPadding,
 }: TripMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -75,7 +84,15 @@ export function TripMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map || !plan) {
+    if (!ready || !map) {
+      return;
+    }
+    if (!plan) {
+      map.easeTo({
+        center: INITIAL_CENTER,
+        zoom: 3.6,
+        duration: prefersReducedMotion ? 0 : 600,
+      });
       return;
     }
     const bounds = new maplibregl.LngLatBounds();
@@ -88,12 +105,12 @@ export function TripMap({
     }
     if (hasCoordinates) {
       map.fitBounds(bounds, {
-        padding: { top: 56, bottom: 156, left: 48, right: 48 },
+        padding: { top: 56, bottom: bottomPadding, left: 48, right: 48 },
         maxZoom: 11,
-        duration: prefersReducedMotion ? 0 : 850,
+        duration: prefersReducedMotion ? 0 : 450,
       });
     }
-  }, [plan, prefersReducedMotion, ready]);
+  }, [bottomPadding, plan, prefersReducedMotion, ready]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -101,16 +118,22 @@ export function TripMap({
       return;
     }
     if (plan) {
-      setSourceData(map, ROUTES_SOURCE, buildRoutesData(plan, selectedRouteId));
-      setSourceData(
-        map,
-        CHECKPOINTS_SOURCE,
-        buildCheckpointsData(plan, selectedRouteId),
-      );
+      setSourceData(map, ROUTES_SOURCE, buildRoutesData(plan));
+      setSourceData(map, CHECKPOINTS_SOURCE, buildCheckpointsData(plan));
+      setSourceData(map, ENDPOINTS_SOURCE, buildEndpointsData(plan));
     } else {
       setSourceData(map, ROUTES_SOURCE, emptyFeatureCollection());
       setSourceData(map, CHECKPOINTS_SOURCE, emptyFeatureCollection());
+      setSourceData(map, ENDPOINTS_SOURCE, emptyFeatureCollection());
     }
+  }, [plan, ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !plan) {
+      return;
+    }
+    updateSelectionState(map, plan, selectedRouteId);
   }, [plan, ready, selectedRouteId]);
 
   useEffect(() => {
@@ -159,7 +182,7 @@ export function TripMap({
       return;
     }
     return bindCheckpointPopups(map, plan);
-  }, [plan, ready, selectedRouteId]);
+  }, [plan, ready]);
 
   return (
     <div

@@ -17,14 +17,14 @@ export function RouteComparison({
   const routes = plan.routes;
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-      <table className="w-full min-w-[396px] table-fixed border-collapse text-left">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <table className="w-full table-fixed border-collapse text-left">
         <caption className="sr-only">
           Comparison of ranked route options by risk and travel time
         </caption>
         <thead>
           <tr>
-            <th scope="col" className="w-[92px] px-2 py-2">
+            <th scope="col" className="w-[72px] px-2 py-2">
               <span className="sr-only">Criteria</span>
             </th>
             {routes.map((route) => {

@@ -51,7 +51,7 @@ Set these in the Vercel project (or with `vercel env add`):
 | `ORS_BASE_URL` | Optional; defaults to `https://api.heigit.org` (the current ORS host) |
 | `DJANGO_DEBUG` | `0` or omit; startup fails if `1` with `VERCEL_ENV=production` |
 | `DJANGO_ALLOWED_HOSTS` | Set explicitly to the production host (e.g. `spotter-route-green.vercel.app`); defaults to `localhost,127.0.0.1,.vercel.app` |
-| `WEATHER_PROVIDER` | `live` (default, Open-Meteo) or `demo` (synthetic local forecasts). Currently set to `demo` in Vercel Production while the Open-Meteo daily quota resets; set to `live` for real forecasts. |
+| `WEATHER_PROVIDER` | `live` (default, Open-Meteo) or `demo` (synthetic local forecasts; use only for local/preview fallback, not production). |
 
 Open-Meteo needs no key. Do not set `VITE_*` secrets; none are needed because
 the frontend calls relative `/api/*` paths. See
@@ -76,9 +76,11 @@ development only — never copy it into production env.
 - `CsrfViewMiddleware` and `XFrameOptionsMiddleware` are enabled; API responses
   include `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and
   `Referrer-Policy: same-origin`. `CSRF_COOKIE_SECURE=True` when debug is off.
-- Scoped DRF throttles limit `plan` to 10/min, `heatmap` to 20/min, and
-  `geocode` to 60/min per IP. The LocMem cache is per serverless instance, so
-  this is burst protection; add Vercel WAF or a shared cache for strict limits.
+- Scoped DRF throttles limit `plan` to 30/min, `heatmap` to 40/min, and
+  `geocode` to 120/min per client IP (`DJANGO_NUM_PROXIES`, default 1, matches
+  Vercel's `X-Forwarded-For` chain). The LocMem cache is per serverless
+  instance, so this is burst protection; add Vercel WAF or a shared cache for
+  strict limits.
 - Vercel terminates TLS and sends HTTPS redirects plus HSTS, so Django leaves
   `SECURE_SSL_REDIRECT` and `SECURE_HSTS_SECONDS` unset. `manage.py check
   --deploy` intentionally reports only `security.W004` and `security.W008`.
@@ -135,8 +137,9 @@ Django + Vite dev servers for day-to-day development.
   `api.openrouteservice.org` host was retired in November 2026; the default
   `ORS_BASE_URL` now points at `https://api.heigit.org`.
 - **Routing takes 3–6 seconds**: long-trip alternatives use parallel ORS
-  candidate calls (direct, avoid-highways, snaps, detours); the backend
-  function allows up to 60 seconds.
+  candidate calls (direct plus avoid-highways/shortest/toll variants, with
+  bounded snap detours only as fallback); the backend function allows up to
+  60 seconds.
 - **Frontend build cannot find pnpm workspace**: Vercel Services install from
   the service root; keep `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and root
   `package.json` committed. If install resolution fails, set the frontend
