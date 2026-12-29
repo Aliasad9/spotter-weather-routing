@@ -19,9 +19,10 @@ describe("RouteComparison", () => {
     expect(within(table).getAllByText("0.75")).toHaveLength(1);
     expect(within(table).getAllByText("1.25")).toHaveLength(1);
     expect(within(table).getByText("Arrives")).toBeTruthy();
+    expect(within(table).getByText("(MST)")).toBeTruthy();
     expect(within(table).getByText("On map")).toBeTruthy();
     expect(within(table).getAllByText("View map")).toHaveLength(1);
-    expect(within(table).getAllByText("Dec 29")).toHaveLength(2);
+    expect(within(table).getAllByText("Dec 29, 12:00 PM")).toHaveLength(2);
   });
 
   it("selects a route through its compact header button", () => {

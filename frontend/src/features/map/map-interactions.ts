@@ -64,7 +64,7 @@ export function bindCheckpointPopups(map: MapLibreMap, plan: TripPlan): () => vo
       ?.querySelector<HTMLButtonElement>(".maplibregl-popup-close-button");
     if (closeButton) {
       closeButton.setAttribute("aria-label", "Close checkpoint details");
-      closeButton.replaceChildren(createHugeIconElement(Cancel01Icon, 16));
+      closeButton.replaceChildren(createHugeIconElement(Cancel01Icon, 14));
       closeButton.addEventListener("click", () => map.getCanvas().focus());
       closeButton.focus();
     }

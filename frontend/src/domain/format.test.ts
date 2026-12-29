@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatArrival,
-  formatArrivalParts,
+  formatArrivalCompact,
   formatDeparture,
   formatDuration,
   formatHeatmapTimestamp,
@@ -43,11 +43,8 @@ describe("format helpers", () => {
       normalize(formatArrival("2026-12-30T03:00:00Z", "America/Denver")),
     ).toBe("Dec 29, 8:00 PM MST");
     expect(
-      formatArrivalParts("2026-12-30T03:00:00Z", "America/Denver"),
-    ).toEqual({
-      date: "Dec 29",
-      time: normalize("8:00 PM MST"),
-    });
+      normalize(formatArrivalCompact("2026-12-30T03:00:00Z", "America/Denver")),
+    ).toBe("Dec 29, 8:00 PM");
     expect(
       normalize(
         formatHeatmapTimestamp("2026-12-29T17:00:00Z", "America/Denver"),

@@ -57,35 +57,44 @@ export function createCheckpointPopupContent(
     `Option ${route.rank}, checkpoint ${checkpoint.index} details`,
   );
 
-  const header = document.createElement("div");
-  header.className = "flex items-start justify-between gap-3 pr-7";
-  const heading = document.createElement("div");
-  const kicker = document.createElement("p");
-  kicker.className =
-    "text-xs font-semibold uppercase tracking-[0.12em] text-slate-600";
-  kicker.textContent = `Option ${route.rank} · Checkpoint ${checkpoint.index}`;
+  const meta = document.createElement("p");
+  meta.className = "pr-7 text-xs font-medium leading-4 text-slate-500";
+  meta.textContent = `Option ${route.rank} · Checkpoint ${checkpoint.index}`;
+  root.appendChild(meta);
+
   const distance = document.createElement("p");
-  distance.className = "mt-0.5 text-sm font-semibold text-slate-900";
+  distance.className = "mt-1 text-base font-semibold leading-6 text-slate-900";
   distance.textContent =
     checkpoint.index === 0
       ? "Origin departure"
       : `${formatMiles(checkpoint.distance_mi)} from origin`;
-  heading.appendChild(kicker);
-  heading.appendChild(distance);
-  header.appendChild(heading);
-  header.appendChild(badge(checkpoint.risk.overall));
-  root.appendChild(header);
+  root.appendChild(distance);
 
   const eta = document.createElement("p");
-  eta.className = "mt-2 text-xs leading-5 text-slate-700";
-  eta.textContent = `ETA ${formatArrival(checkpoint.eta_utc, timeZone)} · origin time`;
+  eta.className = "mt-1 text-sm leading-5 text-slate-600";
+  const etaLabel = document.createElement("span");
+  etaLabel.textContent = "ETA ";
+  const etaValue = document.createElement("span");
+  etaValue.className = "font-medium text-slate-900";
+  etaValue.textContent = formatArrival(checkpoint.eta_utc, timeZone);
+  eta.append(etaLabel, etaValue);
   root.appendChild(eta);
 
   const divider = document.createElement("div");
   divider.className = "my-2.5 h-px bg-slate-100";
   root.appendChild(divider);
 
+  const overall = document.createElement("div");
+  overall.className = "flex items-center justify-between gap-3";
+  const overallLabel = document.createElement("p");
+  overallLabel.className = "text-xs font-medium text-slate-700";
+  overallLabel.textContent = "Overall risk";
+  overall.appendChild(overallLabel);
+  overall.appendChild(badge(checkpoint.risk.overall));
+  root.appendChild(overall);
+
   const conditions = document.createElement("div");
+  conditions.className = "mt-2 border-t border-slate-100 pt-1";
   const wind = checkpoint.weather.wind_mph;
   const windNote =
     checkpoint.risk.wind_adjusted !== checkpoint.risk.wind
@@ -124,7 +133,7 @@ export function createCheckpointPopupContent(
   }
 
   const coverage = document.createElement("p");
-  coverage.className = "mt-2.5 text-xs leading-5 text-slate-600";
+  coverage.className = "mt-2.5 text-xs leading-5 text-slate-500";
   coverage.textContent =
     checkpoint.segment_miles > 0
       ? `Risk covers the previous ${formatMiles(checkpoint.segment_miles)} of this route.`

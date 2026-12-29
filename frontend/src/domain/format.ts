@@ -79,18 +79,13 @@ export function formatArrival(iso: string, timeZone: string): string {
   });
 }
 
-export function formatArrivalParts(
-  iso: string,
-  timeZone: string,
-): { date: string; time: string } {
-  return {
-    date: formatZoned(iso, timeZone, { month: "short", day: "numeric" }),
-    time: formatZoned(iso, timeZone, {
-      hour: "numeric",
-      minute: "2-digit",
-      timeZoneName: "short",
-    }),
-  };
+export function formatArrivalCompact(iso: string, timeZone: string): string {
+  return formatZoned(iso, timeZone, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 export function formatLoadInput(value: string): string {

@@ -45,33 +45,34 @@ body {
 }
 
 .spotter-popup .maplibregl-popup-close-button {
-  top: 6px;
-  right: 6px;
+  top: 8px;
+  right: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
-  border-radius: 999px;
-  background: rgb(241 245 249);
-  color: rgb(71 85 105);
+  border-radius: 0;
+  background: transparent;
+  color: rgb(100 116 139);
 }
 
 .spotter-popup .maplibregl-popup-close-button::before {
   content: "";
   position: absolute;
-  inset: -6px;
+  inset: -8px;
 }
 
 .spotter-popup .maplibregl-popup-close-button:focus-visible {
   outline: 2px solid #0d9488;
   outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .spotter-popup .maplibregl-popup-close-button:hover {
-  background: rgb(226 232 240);
+  background: transparent;
   color: rgb(15 23 42);
 }
 

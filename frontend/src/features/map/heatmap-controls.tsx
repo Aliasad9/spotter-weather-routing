@@ -124,7 +124,7 @@ export function HeatmapControls({
             <HugeiconsIcon
               icon={ArrowUp01Icon}
               size={16}
-              className={`h-4 w-4 transition ${collapsed ? "rotate-180" : ""}`}
+              className={`h-4 w-4 transition ${collapsed ? "" : "rotate-180"}`}
               aria-hidden="true"
             />
           </button>

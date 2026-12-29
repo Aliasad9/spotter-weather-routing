@@ -2,9 +2,10 @@ import { MapPinIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 import {
-  formatArrivalParts,
+  formatArrivalCompact,
   formatDuration,
   formatMiles,
+  formatTimeZoneShort,
 } from "../../domain/format";
 import { RISK_META, type RiskLevel } from "../../domain/risk";
 import type { RoutePlan, TripPlan } from "./planner-types";
@@ -18,11 +19,29 @@ interface RouteComparisonProps {
 interface MetricRow {
   label: string;
   value: (route: RoutePlan, plan: TripPlan) => ReactNode;
+  note?: (plan: TripPlan) => string;
   tone?: (route: RoutePlan) => string;
 }
 
+function arrivalZoneLabel(plan: TripPlan): string {
+  const zones = new Set(
+    plan.routes
+      .map((route) =>
+        formatTimeZoneShort(
+          plan.departure.timezone,
+          new Date(route.summary.arrival_utc),
+        ),
+      )
+      .filter((zone) => zone.length > 0),
+  );
+  if (zones.size === 1) {
+    return [...zones][0];
+  }
+  return "origin time";
+}
+
 const BASE_CELL =
-  "border-t border-slate-100 px-1 py-2 text-center text-xs leading-4 tabular-nums";
+  "border-t border-slate-100 px-0.5 py-2 text-center text-xs leading-4 tabular-nums";
 
 function nonzeroTone(level: RiskLevel, getValue: (route: RoutePlan) => number) {
   return (route: RoutePlan) =>
@@ -61,18 +80,12 @@ const METRIC_ROWS: MetricRow[] = [
   },
   {
     label: "Arrives",
-    value: (route, plan) => {
-      const parts = formatArrivalParts(
-        route.summary.arrival_utc,
-        plan.departure.timezone,
-      );
-      return (
-        <>
-          <span className="block">{parts.date}</span>
-          <span className="block whitespace-nowrap">{parts.time}</span>
-        </>
-      );
-    },
+    note: arrivalZoneLabel,
+    value: (route, plan) => (
+      <span className="whitespace-nowrap text-[11px] leading-4">
+        {formatArrivalCompact(route.summary.arrival_utc, plan.departure.timezone)}
+      </span>
+    ),
   },
 ];
 
@@ -85,13 +98,13 @@ export function RouteComparison({
 
   return (
     <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-      <table className="w-full min-w-[352px] table-fixed border-collapse text-left">
+      <table className="w-full min-w-[396px] table-fixed border-collapse text-left">
         <caption className="sr-only">
           Comparison of ranked route options by risk and travel time
         </caption>
         <thead>
           <tr>
-            <th scope="col" className="w-[76px] px-2 py-2">
+            <th scope="col" className="w-[92px] px-2 py-2">
               <span className="sr-only">Criteria</span>
             </th>
             {routes.map((route) => {
@@ -160,7 +173,13 @@ export function RouteComparison({
                 }
                 className="border-t border-slate-100 py-2 pl-2 pr-1 text-left text-xs font-medium leading-4 text-slate-600"
               >
-                {row.label}
+                <span>{row.label}</span>
+                {row.note ? (
+                  <span className="font-normal text-slate-500">
+                    {" "}
+                    ({row.note(plan)})
+                  </span>
+                ) : null}
               </th>
               {routes.map((route) => {
                 const selected = route.id === selectedRouteId;
