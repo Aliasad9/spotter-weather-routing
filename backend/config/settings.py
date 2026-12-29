@@ -12,6 +12,8 @@ if not SECRET_KEY:
     if not DEBUG:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set in production.")
     SECRET_KEY = "dev-only-insecure-secret-key"
+if DEBUG and os.environ.get("VERCEL_ENV") == "production":
+    raise ImproperlyConfigured("DJANGO_DEBUG must be disabled in production.")
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -27,7 +29,11 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+CSRF_COOKIE_SECURE = not DEBUG
 
 ROOT_URLCONF = "config.urls"
 TEMPLATES = []
@@ -47,6 +53,11 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "planner.api.errors.api_exception_handler",
+    "DEFAULT_THROTTLE_RATES": {
+        "plan": "10/min",
+        "heatmap": "20/min",
+        "geocode": "60/min",
+    },
 }
 
 ORS_API_KEY = os.environ.get("ORS_API_KEY", "")

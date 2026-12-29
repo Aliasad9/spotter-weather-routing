@@ -119,16 +119,13 @@ def _normalize_drf_response(response: Response) -> Response:
     elif isinstance(data, dict) and "detail" in data:
         message = str(data["detail"])
 
-    payload: dict[str, Any] = {
-        "error": {
-            "code": (
-                "validation_error"
-                if response.status_code == status.HTTP_400_BAD_REQUEST
-                else "request_error"
-            ),
-            "message": message,
-        }
-    }
+    code = "request_error"
+    if response.status_code == status.HTTP_400_BAD_REQUEST:
+        code = "validation_error"
+    elif response.status_code == status.HTTP_429_TOO_MANY_REQUESTS:
+        code = "rate_limited"
+
+    payload: dict[str, Any] = {"error": {"code": code, "message": message}}
     if fields is not None:
         payload["error"]["fields"] = fields
     response.data = payload

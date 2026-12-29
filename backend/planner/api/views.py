@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
@@ -11,6 +11,11 @@ from planner.api import factories
 from planner.api.heatmap_serializers import HeatmapRequestSerializer
 from planner.api.responses import build_heatmap_response, build_plan_response
 from planner.api.serializers import PlanRequestSerializer
+from planner.api.throttles import (
+    GeocodeRateThrottle,
+    HeatmapRateThrottle,
+    PlanRateThrottle,
+)
 from planner.services.geocoding import search_places
 from planner.services.heatmap import build_heatmap
 from planner.services.planner import plan_trip
@@ -24,6 +29,7 @@ def health(_request: Request) -> Response:
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
+@throttle_classes([GeocodeRateThrottle])
 def geocode(request: Request) -> Response:
     query = request.query_params.get("q", "").strip()
     if not query:
@@ -48,6 +54,7 @@ def geocode(request: Request) -> Response:
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([PlanRateThrottle])
 def plan(request: Request) -> Response:
     serializer = PlanRequestSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -64,6 +71,7 @@ def plan(request: Request) -> Response:
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([HeatmapRateThrottle])
 def heatmap(request: Request) -> Response:
     serializer = HeatmapRequestSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)

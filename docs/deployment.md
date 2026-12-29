@@ -49,11 +49,24 @@ Set these in the Vercel project (or with `vercel env add`):
 | `ORS_API_KEY` | OpenRouteService API key (server-side only) |
 | `DJANGO_SECRET_KEY` | Long random string; required when debug is off |
 | `ORS_BASE_URL` | Optional; defaults to `https://api.heigit.org` (the current ORS host) |
-| `DJANGO_DEBUG` | `0` or omit |
-| `DJANGO_ALLOWED_HOSTS` | Optional; defaults to `localhost,127.0.0.1,.vercel.app` |
+| `DJANGO_DEBUG` | `0` or omit; startup fails if `1` with `VERCEL_ENV=production` |
+| `DJANGO_ALLOWED_HOSTS` | Set explicitly to the production host (e.g. `spotter-route-green.vercel.app`); defaults to `localhost,127.0.0.1,.vercel.app` |
 
 Open-Meteo needs no key. Do not set `VITE_*` secrets; none are needed because
 the frontend calls relative `/api/*` paths.
+
+## Security settings
+
+- Production startup fails if `DJANGO_DEBUG=1` under `VERCEL_ENV=production`.
+- `CsrfViewMiddleware` and `XFrameOptionsMiddleware` are enabled; API responses
+  include `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and
+  `Referrer-Policy: same-origin`. `CSRF_COOKIE_SECURE=True` when debug is off.
+- Scoped DRF throttles limit `plan` to 10/min, `heatmap` to 20/min, and
+  `geocode` to 60/min per IP. The LocMem cache is per serverless instance, so
+  this is burst protection; add Vercel WAF or a shared cache for strict limits.
+- Vercel terminates TLS and sends HTTPS redirects plus HSTS, so Django leaves
+  `SECURE_SSL_REDIRECT` and `SECURE_HSTS_SECONDS` unset. `manage.py check
+  --deploy` intentionally reports only `security.W004` and `security.W008`.
 
 ## Deploying
 

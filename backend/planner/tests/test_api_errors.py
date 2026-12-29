@@ -1,5 +1,6 @@
 from api_fakes import plan_payload, post_json
 from django.test import Client
+from planner.api.throttles import PlanRateThrottle
 from planner.domain.route_types import Coordinate
 from planner.providers.errors import ProviderRateLimited
 
@@ -52,3 +53,19 @@ def test_routing_rate_limit_returns_routing_message(client: Client, patched_prov
     assert error["message"] == "Routing service is rate-limited. Try again shortly."
     assert error["service"] == "routing"
     assert error["retry_after_seconds"] == 5
+
+
+def test_plan_endpoint_is_rate_limited(client: Client, patched_providers, monkeypatch) -> None:
+    patched_providers()
+    monkeypatch.setattr(PlanRateThrottle, "get_rate", lambda _self: "2/min")
+
+    first = post_json(client, "/api/plan", plan_payload())
+    second = post_json(client, "/api/plan", plan_payload())
+    third = post_json(client, "/api/plan", plan_payload())
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert third.status_code == 429
+    error = third.json()["error"]
+    assert error["code"] == "rate_limited"
+    assert "throttled" in error["message"].lower()
