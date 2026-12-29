@@ -175,11 +175,11 @@ export function RouteResults({
         onSelectRecommended={() => onSelectRoute(recommended.id)}
       />
 
-      <CheckpointEvidence route={selected} timeZone={plan.departure.timezone} />
-
       <Disclosure title="How routes are ranked" meta="5 ranking rules">
         <RankingExplainer className="px-4 py-3" />
       </Disclosure>
+
+      <CheckpointEvidence route={selected} timeZone={plan.departure.timezone} />
 
       <p className="px-1 text-xs leading-5 text-slate-600">
         Choose an option column to highlight its route on the map. Checkpoint
