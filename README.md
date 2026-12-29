@@ -5,7 +5,7 @@ weather risk, load weight, and travel time, then recommends the safest option.
 
 [![Screenshot of Spotter Route](docs/screenshot.png)](docs/screenshot.png)
 
-- **Live app:** _added after deployment_
+- **Live app:** https://spotter-route-green.vercel.app/
 - **Loom walkthrough:** _added after recording_
 - **Built with:** React 19, TypeScript, Vite, MapLibre GL JS, Django 5, DRF,
   OpenRouteService (`driving-hgv`), Open-Meteo, pnpm monorepo, Vercel Services.
