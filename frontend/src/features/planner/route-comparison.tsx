@@ -111,22 +111,13 @@ export function RouteComparison({
                         : "bg-white text-slate-900 hover:bg-slate-50 focus-visible:ring-teal-600"
                     }`}
                   >
-                    <span className="flex items-center gap-1 text-xs font-semibold">
-                      <span
-                        className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${
-                          selected
-                            ? "bg-white text-teal-800"
-                            : "bg-slate-900 text-white"
-                        }`}
-                      >
-                        {route.rank}
-                      </span>
+                    <span className="text-xs font-semibold">
                       Option {route.rank}
                     </span>
                     <span className="flex min-h-5 items-center justify-center">
                       {route.recommended ? (
                         <span
-                          className={`whitespace-nowrap rounded-full px-0.5 py-0.5 text-xs font-semibold leading-4 ${
+                          className={`whitespace-nowrap rounded-full p-0.5 text-xs font-semibold leading-none ${
                             selected
                               ? "bg-white/15 text-white"
                               : "bg-teal-50 text-teal-900"

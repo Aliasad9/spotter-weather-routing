@@ -42,6 +42,7 @@ describe("RouteComparison", () => {
     });
     expect(optionOne.getAttribute("aria-pressed")).toBe("true");
     expect(optionTwo.getAttribute("aria-pressed")).toBe("false");
+    expect(optionOne.textContent?.trim().startsWith("Option 1")).toBe(true);
 
     fireEvent.click(optionTwo);
     expect(onSelect).toHaveBeenCalledWith("route-2");
