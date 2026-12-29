@@ -58,6 +58,13 @@ the frontend calls relative `/api/*` paths. See
 [Rate limits and weather providers](rate-limits-and-providers.md) for upstream
 quotas, cache/retry behaviour, and API throttle limits.
 
+Preview builds run Django's `manage.py` settings detection without
+`DJANGO_DEBUG`, so `DJANGO_SECRET_KEY` (and `ORS_API_KEY` for preview runtime)
+must also be present in the **Preview** environment; otherwise preview
+deployments fail with `DJANGO_SECRET_KEY must be set in production`. Assign
+the variables to Production, Preview, and Development (or use separate
+preview credentials).
+
 The GitHub repository's default branch and Vercel's Production Branch are both
 `main`; pushes to `main` trigger production deployments and other branches
 create preview deployments. `DJANGO_DEBUG=1` in `.env.example` is for local
