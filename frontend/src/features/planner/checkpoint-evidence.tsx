@@ -1,12 +1,82 @@
 import { Disclosure } from "../../components/disclosure";
 import { RiskBadge } from "../../components/risk-badge";
 import { formatArrival, formatMiles, formatWeatherValue } from "../../domain/format";
-import { RISK_META } from "../../domain/risk";
+import { RISK_LEVELS, RISK_META, type RiskLevel } from "../../domain/risk";
 import type { RoutePlan } from "./planner-types";
 
 interface CheckpointEvidenceProps {
   route: RoutePlan;
   timeZone: string;
+}
+
+interface ConditionCellProps {
+  label: string;
+  value: string;
+  level: RiskLevel;
+  note?: string;
+}
+
+function RiskDot({ level, label }: { level: RiskLevel; label?: string }) {
+  const meta = RISK_META[level];
+  const className =
+    "inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-slate-900/10";
+
+  if (!label) {
+    return (
+      <span
+        aria-hidden="true"
+        className={className}
+        style={{ backgroundColor: meta.hex }}
+      />
+    );
+  }
+
+  return (
+    <span
+      role="img"
+      aria-label={`${label}: ${meta.label}`}
+      title={meta.label}
+      className={className}
+      style={{ backgroundColor: meta.hex }}
+    />
+  );
+}
+
+function ConditionCell({ label, value, level, note }: ConditionCellProps) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium uppercase tracking-[0.08em] text-slate-600">
+        {label}
+      </dt>
+      <dd className="mt-1">
+        <span className="flex items-center gap-1.5">
+          <span className="text-sm font-semibold leading-5 tabular-nums text-slate-900">
+            {value}
+          </span>
+          <RiskDot level={level} label={label} />
+        </span>
+        {note ? (
+          <span className="mt-0.5 block text-xs leading-4 text-slate-600">
+            {note}
+          </span>
+        ) : null}
+      </dd>
+    </div>
+  );
+}
+
+function RiskKey() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 bg-white px-3 py-2 text-xs leading-4 text-slate-600">
+      <span className="font-semibold text-slate-700">Risk key</span>
+      {RISK_LEVELS.map((level) => (
+        <span key={level} className="inline-flex items-center gap-1.5">
+          <RiskDot level={level} />
+          {RISK_META[level].label}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 export function CheckpointEvidence({ route, timeZone }: CheckpointEvidenceProps) {
@@ -15,6 +85,7 @@ export function CheckpointEvidence({ route, timeZone }: CheckpointEvidenceProps)
       title={`Checkpoint evidence for Option ${route.rank}`}
       meta={`${route.checkpoints.length} checkpoints`}
     >
+      <RiskKey />
       <ol className="max-h-80 space-y-2 overflow-y-auto bg-slate-50/60 p-3">
         {route.checkpoints.map((checkpoint) => {
           const risk = checkpoint.risk;
@@ -44,50 +115,26 @@ export function CheckpointEvidence({ route, timeZone }: CheckpointEvidenceProps)
                 <span>{coverage}</span>
               </p>
               <dl className="mt-2.5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-2.5">
-                <div className="min-w-0">
-                  <dt className="text-xs font-medium uppercase tracking-[0.08em] text-slate-600">
-                    Wind
-                  </dt>
-                  <dd className="mt-1">
-                    <span className="block text-sm font-semibold leading-5 tabular-nums text-slate-900">
-                      {formatWeatherValue(checkpoint.weather.wind_mph, 1)} mph
-                    </span>
-                    <span className="mt-1 block">
-                      <RiskBadge level={risk.wind_adjusted} />
-                    </span>
-                    {risk.wind_adjusted !== risk.wind ? (
-                      <span className="mt-0.5 block text-xs leading-4 text-slate-600">
-                        Base: {RISK_META[risk.wind].label}
-                      </span>
-                    ) : null}
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-xs font-medium uppercase tracking-[0.08em] text-slate-600">
-                    Rain
-                  </dt>
-                  <dd className="mt-1">
-                    <span className="block text-sm font-semibold leading-5 tabular-nums text-slate-900">
-                      {formatWeatherValue(checkpoint.weather.rain_in_hr, 2)} in/hr
-                    </span>
-                    <span className="mt-1 block">
-                      <RiskBadge level={risk.rain} />
-                    </span>
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-xs font-medium uppercase tracking-[0.08em] text-slate-600">
-                    Snowfall
-                  </dt>
-                  <dd className="mt-1">
-                    <span className="block text-sm font-semibold leading-5 tabular-nums text-slate-900">
-                      {formatWeatherValue(checkpoint.weather.snow_in_hr, 2)} in/hr
-                    </span>
-                    <span className="mt-1 block">
-                      <RiskBadge level={risk.snow} />
-                    </span>
-                  </dd>
-                </div>
+                <ConditionCell
+                  label="Wind"
+                  value={`${formatWeatherValue(checkpoint.weather.wind_mph, 1)} mph`}
+                  level={risk.wind_adjusted}
+                  note={
+                    risk.wind_adjusted !== risk.wind
+                      ? `Base: ${RISK_META[risk.wind].label}`
+                      : undefined
+                  }
+                />
+                <ConditionCell
+                  label="Rain"
+                  value={`${formatWeatherValue(checkpoint.weather.rain_in_hr, 2)} in/hr`}
+                  level={risk.rain}
+                />
+                <ConditionCell
+                  label="Snowfall"
+                  value={`${formatWeatherValue(checkpoint.weather.snow_in_hr, 2)} in/hr`}
+                  level={risk.snow}
+                />
               </dl>
               {risk.load_rule ? (
                 <p className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs leading-5 text-amber-950">

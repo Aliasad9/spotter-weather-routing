@@ -13,6 +13,7 @@ describe("CheckpointEvidence", () => {
     fireEvent.click(summary);
 
     expect(screen.getByText(/2 checkpoints/)).toBeTruthy();
+    expect(screen.getByText("Risk key")).toBeTruthy();
     expect(screen.getByText("Origin departure")).toBeTruthy();
     expect(screen.getByText(/Checkpoint 1 · 25 mi from origin/)).toBeTruthy();
     expect(screen.getByText(/Load rule applied:/)).toBeTruthy();
@@ -23,6 +24,8 @@ describe("CheckpointEvidence", () => {
     expect(screen.getAllByText("Snowfall")).toHaveLength(2);
     expect(screen.getByText("36.0 mph")).toBeTruthy();
     expect(screen.getByText("Base: High")).toBeTruthy();
-    expect(screen.getAllByText("Severe").length).toBeGreaterThan(0);
+    expect(screen.getByRole("img", { name: "Wind: Severe" })).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: "Rain: Low" })).toHaveLength(2);
+    expect(screen.getAllByRole("img", { name: "Snowfall: Low" })).toHaveLength(2);
   });
 });
