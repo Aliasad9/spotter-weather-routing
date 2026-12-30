@@ -23,8 +23,8 @@ WIND_NO_TRAVEL_MPH = 55.0
 LOAD_NO_TRAVEL_LB = 30_000.0
 LOAD_SEVERE_LB = 40_000.0
 
-LOAD_RULE_NO_TRAVEL = "Wind 45–54 mph with load > 30,000 lb → No Travel"
-LOAD_RULE_SEVERE = "Wind 35–44 mph with load > 40,000 lb → Severe"
+LOAD_RULE_NO_TRAVEL = "Wind 45-54 mph with load > 30,000 lb → No Travel"
+LOAD_RULE_SEVERE = "Wind 35-44 mph with load > 40,000 lb → Severe"
 
 
 @dataclass(frozen=True)
