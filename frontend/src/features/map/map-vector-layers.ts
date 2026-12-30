@@ -16,7 +16,7 @@ import {
   ROUTES_LINE_LAYER,
   ROUTES_SOURCE,
 } from "./map-constants";
-import { emptyFeatureCollection } from "./map-data";
+import { checkpointFeatureId, emptyFeatureCollection } from "./map-data";
 import type { TripPlan } from "../planner/planner-types";
 
 export function setSourceData(
@@ -46,12 +46,18 @@ export function updateSelectionState(
 ): void {
   map.removeFeatureState({ source: ROUTES_SOURCE });
   map.removeFeatureState({ source: CHECKPOINTS_SOURCE });
-  for (const route of plan.routes) {
+  for (const [routeIndex, route] of plan.routes.entries()) {
     const selected = route.id === selectedRouteId;
-    map.setFeatureState({ source: ROUTES_SOURCE, id: route.id }, { selected });
+    map.setFeatureState(
+      { source: ROUTES_SOURCE, id: routeIndex },
+      { selected },
+    );
     for (const checkpoint of route.checkpoints) {
       map.setFeatureState(
-        { source: CHECKPOINTS_SOURCE, id: `${route.id}:${checkpoint.index}` },
+        {
+          source: CHECKPOINTS_SOURCE,
+          id: checkpointFeatureId(routeIndex, checkpoint.index),
+        },
         { selected },
       );
     }

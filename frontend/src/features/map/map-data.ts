@@ -21,14 +21,21 @@ interface EndpointFeatureProps {
   label: string;
 }
 
+export function checkpointFeatureId(
+  routeIndex: number,
+  checkpointIndex: number,
+): number {
+  return routeIndex * 1_000_000 + checkpointIndex;
+}
+
 export function buildRoutesData(
   plan: TripPlan,
 ): FeatureCollection<LineString, RouteFeatureProps> {
   return {
     type: "FeatureCollection",
-    features: plan.routes.map((route) => ({
+    features: plan.routes.map((route, routeIndex) => ({
       type: "Feature",
-      id: route.id,
+      id: routeIndex,
       properties: {
         routeId: route.id,
         recommended: route.recommended,
@@ -44,11 +51,11 @@ export function buildCheckpointsData(
 ): FeatureCollection<Point, CheckpointFeatureProps> {
   const features: FeatureCollection<Point, CheckpointFeatureProps>["features"] = [];
 
-  for (const route of plan.routes) {
+  for (const [routeIndex, route] of plan.routes.entries()) {
     for (const checkpoint of route.checkpoints) {
       features.push({
         type: "Feature",
-        id: `${route.id}:${checkpoint.index}`,
+        id: checkpointFeatureId(routeIndex, checkpoint.index),
         properties: {
           routeId: route.id,
           checkpointIndex: checkpoint.index,
